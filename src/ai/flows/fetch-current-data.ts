@@ -52,7 +52,7 @@ async () => {
 const fetchCurrentDataPrompt = ai.definePrompt({
   name: 'fetchCurrentDataPrompt',
   tools: [getCurrentData],
-  prompt: `Use the getCurrentData tool to fetch the current Bitcoin price and mining difficulty.`,
+  prompt: `Use the getCurrentData tool to fetch the current Bitcoin price and mining difficulty and return it.`,
 });
 
 const fetchCurrentDataFlow = ai.defineFlow(
@@ -62,6 +62,6 @@ const fetchCurrentDataFlow = ai.defineFlow(
   },
   async () => {
     const {output} = await fetchCurrentDataPrompt({});
-    return output!;
+    return output;
   }
 );
