@@ -3,6 +3,7 @@ import { addDays } from "date-fns";
 
 export const calculationSchema = z.object({
   hashRate: z.coerce.number().positive({ message: "Hash rate must be positive." }),
+  hashRateUnit: z.string(),
   powerConsumption: z.coerce.number().positive({ message: "Power consumption must be positive." }),
   powerCost: z.coerce.number().min(0, { message: "Power cost cannot be negative." }),
   poolFee: z.coerce.number().min(0).max(100, { message: "Pool fee must be between 0 and 100." }),

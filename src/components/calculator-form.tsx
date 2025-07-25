@@ -27,6 +27,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { CalculationFormInput } from "@/lib/types";
 import { calculationSchema } from "@/lib/types";
 import { type DateRange } from "react-day-picker";
@@ -41,6 +42,7 @@ export function CalculatorForm({ onSubmit, loading }: CalculatorFormProps) {
     resolver: zodResolver(calculationSchema),
     defaultValues: {
       hashRate: 110, // Common S19 Pro hashrate
+      hashRateUnit: 'TH/s',
       powerConsumption: 3250,
       powerCost: 0.1,
       poolFee: 1,
@@ -63,21 +65,42 @@ export function CalculatorForm({ onSubmit, loading }: CalculatorFormProps) {
             </CardDescription>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            <FormField
-              control={form.control}
-              name="hashRate"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel className="flex items-center gap-2">
-                    <Cpu /> Hash Rate (TH/s)
-                  </FormLabel>
-                  <FormControl>
-                    <Input type="number" placeholder="e.g., 110" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <FormItem className="lg:col-span-2 xl:col-span-1">
+                <FormLabel className="flex items-center gap-2">
+                    <Cpu /> Hash Rate
+                </FormLabel>
+                <div className="flex gap-2">
+                    <FormField
+                    control={form.control}
+                    name="hashRate"
+                    render={({ field }) => (
+                        <FormControl>
+                            <Input type="number" placeholder="e.g., 110" {...field} className="flex-grow" />
+                        </FormControl>
+                    )}
+                    />
+                    <FormField
+                    control={form.control}
+                    name="hashRateUnit"
+                    render={({ field }) => (
+                        <Select onValueChange={field.onChange} defaultValue={field.value}>
+                            <FormControl>
+                                <SelectTrigger className="w-[120px]">
+                                <SelectValue placeholder="Unit" />
+                                </SelectTrigger>
+                            </FormControl>
+                            <SelectContent>
+                                <SelectItem value="GH/s">GH/s</SelectItem>
+                                <SelectItem value="TH/s">TH/s</SelectItem>
+                                <SelectItem value="PH/s">PH/s</SelectItem>
+                                <SelectItem value="EH/s">EH/s</SelectItem>
+                            </SelectContent>
+                        </Select>
+                    )}
+                    />
+                </div>
+                 <FormMessage>{form.formState.errors.hashRate?.message}</FormMessage>
+            </FormItem>
             <FormField
               control={form.control}
               name="powerConsumption"

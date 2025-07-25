@@ -15,11 +15,26 @@ function getBlockReward(date: Date): number {
 
 const BLOCKS_PER_DAY = 144; // 24 hours * 6 blocks/hour
 
+function convertHashRateToTh(hashRate: number, unit: string): number {
+    switch (unit) {
+      case 'GH/s':
+        return hashRate / 1000;
+      case 'TH/s':
+        return hashRate;
+      case 'PH/s':
+        return hashRate * 1000;
+      case 'EH/s':
+        return hashRate * 1000000;
+      default:
+        return hashRate; // Assume TH/s if unit is unknown
+    }
+}
+
 export async function calculateProfitability(
   input: CalculationFormInput
 ): Promise<{ data?: CalculationResult; error?: string }> {
   try {
-    const { hashRate, powerConsumption, powerCost, poolFee, hardwareCost, dateRange } = input;
+    const { hashRate, hashRateUnit, powerConsumption, powerCost, poolFee, hardwareCost, dateRange } = input;
     const startDate = format(dateRange.from, 'yyyy-MM-dd');
     const endDate = format(dateRange.to || dateRange.from, 'yyyy-MM-dd');
 
@@ -34,6 +49,7 @@ export async function calculateProfitability(
 
     const powerConsumptionKW = powerConsumption / 1000;
     const dailyPowerCost = powerConsumptionKW * 24 * powerCost;
+    const hashRateTh = convertHashRateToTh(hashRate, hashRateUnit);
 
     for (const dayData of historicalData) {
       const { date, price, difficulty } = dayData;
@@ -41,7 +57,7 @@ export async function calculateProfitability(
       const networkHashrate = (difficulty * 2 ** 32) / 600; // H/s
       const networkHashrateTHs = networkHashrate / 1e12; // TH/s
 
-      const userShare = hashRate / networkHashrateTHs;
+      const userShare = hashRateTh / networkHashrateTHs;
       const blockReward = getBlockReward(new Date(date));
 
       const dailyBtcMined = userShare * BLOCKS_PER_DAY * blockReward;
