@@ -1,7 +1,8 @@
 "use server";
 
+import { fetchCurrentData } from "@/ai/flows/fetch-current-data";
 import { fetchHistoricalData } from "@/ai/flows/fetch-historical-data";
-import type { CalculationFormInput, CalculationResult, DailyResult, CalculationTotals } from "@/lib/types";
+import type { CalculationFormInput, CalculationResult, DailyResult, CalculationTotals, RealtimeCalculationResult } from "@/lib/types";
 import { format } from "date-fns";
 
 function getBlockReward(date: Date): number {
@@ -14,6 +15,7 @@ function getBlockReward(date: Date): number {
 }
 
 const BLOCKS_PER_DAY = 144; // 24 hours * 6 blocks/hour
+const SECONDS_PER_DAY = 86400;
 
 function convertHashRateToTh(hashRate: number, unit: string): number {
     switch (unit) {
@@ -30,81 +32,45 @@ function convertHashRateToTh(hashRate: number, unit: string): number {
     }
 }
 
-export async function calculateProfitability(
-  input: CalculationFormInput
-): Promise<{ data?: CalculationResult; error?: string }> {
+export async function calculateRealtimeProfitability(
+  input: Omit<CalculationFormInput, 'dateRange' | 'hardwareCost'>
+): Promise<{ data?: RealtimeCalculationResult; error?: string }> {
   try {
-    const { hashRate, hashRateUnit, powerConsumption, powerCost, poolFee, hardwareCost, dateRange } = input;
-    const startDate = format(dateRange.from, 'yyyy-MM-dd');
-    const endDate = format(dateRange.to || dateRange.from, 'yyyy-MM-dd');
-
-    const historicalData = await fetchHistoricalData({ startDate, endDate });
-
-    if (!historicalData || historicalData.length === 0) {
-      return { error: "Could not fetch historical data for the selected date range. Please try a different range." };
-    }
-
-    const dailyResults: DailyResult[] = [];
-    let totalProfit = 0;
-
-    const powerConsumptionKW = powerConsumption / 1000;
-    const dailyPowerCost = powerConsumptionKW * 24 * powerCost;
-    const hashRateTh = convertHashRateToTh(hashRate, hashRateUnit);
-
-    for (const dayData of historicalData) {
-      const { date, price, difficulty } = dayData;
-      
-      const networkHashrate = (difficulty * 2 ** 32) / 600; // H/s
-      const networkHashrateTHs = networkHashrate / 1e12; // TH/s
-
-      const userShare = hashRateTh / networkHashrateTHs;
-      const blockReward = getBlockReward(new Date(date));
-
-      const dailyBtcMined = userShare * BLOCKS_PER_DAY * blockReward;
-      const dailyRevenue = dailyBtcMined * price;
-      const dailyPoolFeeCost = dailyRevenue * (poolFee / 100);
-      const dailyProfit = dailyRevenue - dailyPowerCost - dailyPoolFeeCost;
-
-      dailyResults.push({
-        date,
-        price,
-        difficulty,
-        btcMined: dailyBtcMined,
-        revenue: dailyRevenue,
-        powerCost: dailyPowerCost,
-        poolFeeCost: dailyPoolFeeCost,
-        profit: dailyProfit,
-      });
-
-      totalProfit += dailyProfit;
-    }
+    const { hashRate, hashRateUnit, powerConsumption, powerCost, poolFee } = input;
     
-    // Sort results by date descending
-    dailyResults.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    const currentData = await fetchCurrentData();
+    if (!currentData) {
+      return { error: "Could not fetch current Bitcoin data. Please try again later." };
+    }
 
-    const totalBtcMined = dailyResults.reduce((sum, day) => sum + day.btcMined, 0);
-    const totalRevenue = dailyResults.reduce((sum, day) => sum + day.revenue, 0);
-    const totalPowerCost = dailyResults.reduce((sum, day) => sum + day.powerCost, 0);
-    const totalPoolFeeCost = dailyResults.reduce((sum, day) => sum + day.poolFeeCost, 0);
+    const { price, difficulty } = currentData;
+    const hashRateTh = convertHashRateToTh(hashRate, hashRateUnit);
+    
+    const blockReward = getBlockReward(new Date());
+    
+    // Calculations
+    const secondsToFindBlock = (difficulty * 2**32) / (hashRateTh * 1e12);
+    const btcPerDay = (SECONDS_PER_DAY / secondsToFindBlock) * blockReward;
+    const btcPerHour = btcPerDay / 24;
 
-    const hwCost = hardwareCost || 0;
-    const netProfit = totalProfit - hwCost;
+    const revenuePerDay = btcPerDay * price;
+    const electricityCostPerDay = (powerConsumption * 24 / 1000) * powerCost;
+    const poolFeePerDay = revenuePerDay * (poolFee / 100);
+    const profitPerDay = revenuePerDay - electricityCostPerDay - poolFeePerDay;
 
-    const totals: CalculationTotals = {
-        totalBtcMined,
-        totalRevenue,
-        totalPowerCost,
-        totalPoolFeeCost,
-        totalProfit,
-        hardwareCost: hwCost,
-        netProfit,
-        days: historicalData.length
+
+    return {
+      data: {
+        btcPerHour,
+        btcPerDay,
+        revenuePerDay,
+        profitPerDay,
+        electricityCostPerDay,
+        poolFeePerDay,
+      }
     };
-
-
-    return { data: { dailyResults, totals } };
   } catch (e: any) {
-    console.error("Calculation error:", e);
+    console.error("Realtime Calculation error:", e);
     return { error: e.message || "An internal error occurred during calculation." };
   }
 }

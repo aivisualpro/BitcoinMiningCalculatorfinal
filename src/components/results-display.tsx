@@ -1,32 +1,23 @@
 "use client";
 
-import type { CalculationResult } from "@/lib/types";
+import type { RealtimeCalculationResult } from "@/lib/types";
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription
 } from "@/components/ui/card";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Wallet, TrendingUp, Zap, WalletCards, Wrench } from "lucide-react";
+import { Gauge } from "lucide-react";
+
 
 interface ResultsDisplayProps {
-  result: CalculationResult;
+  result: RealtimeCalculationResult;
 }
 
 const formatCurrency = (value: number) => {
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     }).format(value);
 };
 
@@ -34,104 +25,50 @@ const formatBtc = (value: number) => {
     return value.toFixed(8);
 };
   
-const formatLargeNumber = (value: number) => {
-    return new Intl.NumberFormat("en-US", {
-        notation: "compact",
-        compactDisplay: "long",
-    }).format(value);
-}
-
-function SummaryCard({
-    title,
-    value,
-    icon: Icon,
-    description,
-    valueClassName,
-  }: {
-    title: string;
-    value: string;
-    icon: React.ElementType;
-    description?: string;
-    valueClassName?: string;
-  }) {
+function GaugeDisplay({ title, value, colorClass }: { title: string; value: string; colorClass?: string }) {
     return (
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">{title}</CardTitle>
-          <Icon className="h-4 w-4 text-muted-foreground" />
-        </CardHeader>
-        <CardContent>
-          <div className={`text-2xl font-bold ${valueClassName}`}>{value}</div>
-          {description && <p className="text-xs text-muted-foreground">{description}</p>}
-        </CardContent>
-      </Card>
-    );
+        <div className="flex flex-col items-center text-center">
+            <div className="relative h-24 w-24">
+                <Gauge className={`h-24 w-24 text-muted-foreground/20 ${colorClass}`} strokeWidth={1}/>
+            </div>
+            <p className="font-semibold mt-2">{title}</p>
+            <p className="text-lg font-bold">{value}</p>
+        </div>
+    )
 }
 
 export function ResultsDisplay({ result }: ResultsDisplayProps) {
-  const { totals, dailyResults } = result;
+  const { profitPerDay, revenuePerDay, electricityCostPerDay, poolFeePerDay, btcPerHour, btcPerDay } = result;
 
-  const netProfitPositive = totals.netProfit >= 0;
+  const profitIsNegative = profitPerDay < 0;
 
   return (
-    <div className="space-y-8">
-      <section>
-        <h2 className="text-2xl font-headline font-semibold mb-4">Summary</h2>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            <SummaryCard 
-              title="Net Profit" 
-              value={formatCurrency(totals.netProfit)} 
-              icon={Wallet} 
-              description={`Over ${totals.days} day(s)`}
-              valueClassName={netProfitPositive ? 'text-green-400' : 'text-destructive'}
-            />
-            <SummaryCard title="Operating Profit" value={formatCurrency(totals.totalProfit)} icon={TrendingUp} description="Before hardware cost" />
-            <SummaryCard title="Total BTC Mined" value={`${formatBtc(totals.totalBtcMined)} BTC`} icon={WalletCards} />
-            <SummaryCard title="Total Power Cost" value={formatCurrency(totals.totalPowerCost)} icon={Zap} />
-            <SummaryCard title="Hardware Cost" value={formatCurrency(totals.hardwareCost)} icon={Wrench} />
-        </div>
-      </section>
+    <Card className="h-full">
+        <CardContent className="p-6 flex flex-col justify-center h-full">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
+                <GaugeDisplay title="Mining Revenue" value={formatCurrency(revenuePerDay)} colorClass="text-green-500" />
+                <GaugeDisplay title="Mining Fees" value={formatCurrency(poolFeePerDay)} colorClass="text-yellow-500" />
+                <GaugeDisplay title="Electricity Costs" value={formatCurrency(electricityCostPerDay)} colorClass="text-red-500" />
+            </div>
 
-      <section>
-      <Card>
-        <CardHeader>
-            <CardTitle>Daily Breakdown</CardTitle>
-            <CardDescription>Detailed profit and loss for each day in the selected range.</CardDescription>
-        </CardHeader>
-        <CardContent>
-        <ScrollArea className="h-[400px] w-full">
-            <Table>
-                <TableHeader className="sticky top-0 bg-card">
-                <TableRow>
-                    <TableHead>Date</TableHead>
-                    <TableHead className="text-right">Price (USD)</TableHead>
-                    <TableHead className="text-right">Difficulty</TableHead>
-                    <TableHead className="text-right">BTC Mined</TableHead>
-                    <TableHead className="text-right">Revenue</TableHead>
-                    <TableHead className="text-right">Power Cost</TableHead>
-                    <TableHead className="text-right">Pool Fees</TableHead>
-                    <TableHead className="text-right font-semibold text-primary">Profit</TableHead>
-                </TableRow>
-                </TableHeader>
-                <TableBody>
-                {dailyResults.map((day) => (
-                    <TableRow key={day.date}>
-                    <TableCell>{new Date(day.date).toLocaleDateString()}</TableCell>
-                    <TableCell className="text-right">{formatCurrency(day.price)}</TableCell>
-                    <TableCell className="text-right">{formatLargeNumber(day.difficulty)}</TableCell>
-                    <TableCell className="text-right">{formatBtc(day.btcMined)}</TableCell>
-                    <TableCell className="text-right text-green-500">{formatCurrency(day.revenue)}</TableCell>
-                    <TableCell className="text-right text-red-500">{formatCurrency(day.powerCost)}</TableCell>
-                    <TableCell className="text-right text-red-500">{formatCurrency(day.poolFeeCost)}</TableCell>
-                    <TableCell className={`text-right font-bold ${day.profit >= 0 ? 'text-green-400' : 'text-destructive'}`}>{formatCurrency(day.profit)}</TableCell>
-                    </TableRow>
-                ))}
-                </TableBody>
-            </Table>
-        </ScrollArea>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-8 text-center border-t border-b border-border py-6">
+                <div>
+                    <p className="text-2xl font-bold">{formatBtc(btcPerHour)} BTC</p>
+                    <p className="text-sm text-muted-foreground">Bitcoin mined per hour</p>
+                </div>
+                 <div>
+                    <p className="text-2xl font-bold">{formatBtc(btcPerDay)} BTC</p>
+                    <p className="text-sm text-muted-foreground">Bitcoin mined per day</p>
+                </div>
+            </div>
+
+            <div className="text-center">
+                <p className={`text-4xl lg:text-5xl font-bold ${profitIsNegative ? 'text-destructive' : 'text-green-400'}`}>
+                    {profitIsNegative ? `(${formatCurrency(Math.abs(profitPerDay))})` : formatCurrency(profitPerDay)}
+                </p>
+                <p className="text-muted-foreground mt-1">Bitcoin mining profit per day</p>
+            </div>
         </CardContent>
-      </Card>
-      </section>
-    </div>
+    </Card>
   );
 }
