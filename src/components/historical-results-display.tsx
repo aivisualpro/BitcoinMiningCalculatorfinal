@@ -1,0 +1,179 @@
+"use client";
+
+import type { CalculationResult, DailyResult } from "@/lib/types";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+  CardDescription
+} from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartLegend,
+  ChartLegendContent,
+} from "@/components/ui/chart"
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis, Tooltip } from "recharts";
+import { ChartConfig } from "@/components/ui/chart";
+
+interface HistoricalResultsDisplayProps {
+  result: CalculationResult;
+}
+
+const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+};
+
+const formatBtc = (value: number) => {
+    return value.toFixed(8);
+};
+
+const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+const chartConfig = {
+    profit: {
+        label: "Profit",
+        color: "hsl(var(--chart-2))",
+    },
+    revenue: {
+        label: "Revenue",
+        color: "hsl(var(--chart-1))",
+    },
+} satisfies ChartConfig
+
+export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayProps) {
+  const { totals, dailyResults } = result;
+  
+  const formattedDailyResults = dailyResults.map(d => ({
+    ...d,
+    date: formatDate(d.date),
+  })).reverse(); // reverse to show oldest first
+
+  return (
+    <div className="space-y-8">
+        <Card>
+            <CardHeader>
+                <CardTitle>Profitability Chart</CardTitle>
+                <CardDescription>Daily profit over the selected period.</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <ChartContainer config={chartConfig} className="h-64 w-full">
+                    <AreaChart data={formattedDailyResults} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                        <CartesianGrid vertical={false} />
+                         <XAxis
+                            dataKey="date"
+                            tickLine={false}
+                            axisLine={false}
+                            tickMargin={8}
+                            tickFormatter={(value) => value.slice(0, 3)}
+                        />
+                        <YAxis
+                            tickFormatter={(value) => `$${value}`}
+                            tickLine={false}
+                            axisLine={false}
+                            tickMargin={8}
+                        />
+                        <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                        <ChartLegend content={<ChartLegendContent />} />
+                        <Area
+                            dataKey="revenue"
+                            type="natural"
+                            fill="var(--color-revenue)"
+                            fillOpacity={0.4}
+                            stroke="var(--color-revenue)"
+                            stackId="a"
+                        />
+                        <Area
+                            dataKey="profit"
+                            type="natural"
+                            fill="var(--color-profit)"
+                            fillOpacity={0.4}
+                            stroke="var(--color-profit)"
+                            stackId="a"
+                        />
+                    </AreaChart>
+                </ChartContainer>
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                <CardTitle>Summary ({totals.days} days)</CardTitle>
+            </CardHeader>
+            <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-center">
+                    <StatBox label="Total Revenue" value={formatCurrency(totals.totalRevenue)} />
+                    <StatBox label="Total Power Cost" value={formatCurrency(totals.totalPowerCost)} className="text-destructive" />
+                    <StatBox label="Total Pool Fees" value={formatCurrency(totals.totalPoolFeeCost)} className="text-yellow-500"/>
+                    <StatBox label="Gross Profit" value={formatCurrency(totals.totalProfit)} />
+                    <StatBox label="Hardware Cost" value={formatCurrency(totals.hardwareCost)} className="text-destructive" />
+                    <StatBox label="Net Profit" value={formatCurrency(totals.netProfit)} isLarge={true} className={totals.netProfit > 0 ? "text-green-400" : "text-destructive"} />
+                </div>
+                 <div className="text-center mt-6 pt-4 border-t">
+                    <p className="text-3xl font-bold">{formatBtc(totals.totalBtcMined)} BTC</p>
+                    <p className="text-sm text-muted-foreground">Total Bitcoin Mined</p>
+                </div>
+            </CardContent>
+        </Card>
+        <Card>
+            <CardHeader>
+                <CardTitle>Daily Breakdown</CardTitle>
+                <CardDescription>
+                    Detailed daily profit and loss data for the selected period.
+                </CardDescription>
+            </CardHeader>
+            <CardContent>
+                <Table>
+                    <TableHeader>
+                        <TableRow>
+                            <TableHead>Date</TableHead>
+                            <TableHead className="text-right">BTC Mined</TableHead>
+                            <TableHead className="text-right">Revenue</TableHead>
+                            <TableHead className="text-right">Costs</TableHead>
+                            <TableHead className="text-right">Profit</TableHead>
+                        </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                        {dailyResults.map((day) => (
+                        <TableRow key={day.date}>
+                            <TableCell>{formatDate(day.date)}</TableCell>
+                            <TableCell className="text-right">{formatBtc(day.btcMined)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(day.revenue)}</TableCell>
+                            <TableCell className="text-right text-destructive">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
+                            <TableCell className={`text-right font-medium ${day.profit > 0 ? 'text-green-400' : 'text-destructive'}`}>
+                                {formatCurrency(day.profit)}
+                            </TableCell>
+                        </TableRow>
+                        ))}
+                    </TableBody>
+                </Table>
+            </CardContent>
+        </Card>
+    </div>
+  );
+}
+
+function StatBox({ label, value, className, isLarge = false }: { label: string; value: string; className?: string; isLarge?: boolean }) {
+    return (
+      <div className={`p-4 rounded-lg ${isLarge ? 'col-span-1 md:col-span-1' : ''}`}>
+        <p className={`text-muted-foreground ${isLarge ? 'text-lg' : 'text-sm'}`}>{label}</p>
+        <p className={`font-bold ${isLarge ? 'text-4xl' : 'text-2xl'} ${className}`}>{value}</p>
+      </div>
+    );
+}

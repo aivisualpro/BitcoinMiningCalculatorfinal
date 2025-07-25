@@ -2,32 +2,36 @@
 
 import { useState } from "react";
 import { CalculatorForm } from "@/components/calculator-form";
+import { HistoricalCalculatorForm } from "@/components/historical-calculator-form";
 import { ResultsDisplay } from "@/components/results-display";
-import { type CalculationFormInput, type RealtimeCalculationResult } from "@/lib/types";
-import { calculateRealtimeProfitability } from "@/app/actions";
+import { HistoricalResultsDisplay } from "@/components/historical-results-display";
+import { type CalculationFormInput, type RealtimeCalculationResult, type CalculationResult } from "@/lib/types";
+import { calculateRealtimeProfitability, calculateHistoricalProfitability } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 function CalculatorPage() {
-  const [result, setResult] = useState<RealtimeCalculationResult | null>(null);
+  const [realtimeResult, setRealtimeResult] = useState<RealtimeCalculationResult | null>(null);
+  const [historicalResult, setHistoricalResult] = useState<CalculationResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
 
-  const handleCalculate = async (data: CalculationFormInput) => {
+  const handleRealtimeCalculate = async (data: CalculationFormInput) => {
     setLoading(true);
-    setResult(null);
+    setRealtimeResult(null);
+    setHistoricalResult(null);
     setError(null);
     try {
-      // We only need a subset of fields for the realtime calc
       const {hashRate, hashRateUnit, powerConsumption, powerCost, poolFee} = data;
       const response = await calculateRealtimeProfitability({hashRate, hashRateUnit, powerConsumption, powerCost, poolFee});
 
       if (response.error) {
         throw new Error(response.error);
       }
-      setResult(response.data);
+      setRealtimeResult(response.data);
     } catch (e: any) {
       const errorMessage = e.message || "An unexpected error occurred.";
       setError(errorMessage);
@@ -40,54 +44,111 @@ function CalculatorPage() {
       setLoading(false);
     }
   };
+
+  const handleHistoricalCalculate = async (data: CalculationFormInput) => {
+    setLoading(true);
+    setRealtimeResult(null);
+    setHistoricalResult(null);
+    setError(null);
+    try {
+      const response = await calculateHistoricalProfitability(data);
+
+      if (response.error) {
+        throw new Error(response.error);
+      }
+      setHistoricalResult(response.data);
+    } catch (e: any) {
+      const errorMessage = e.message || "An unexpected error occurred.";
+      setError(errorMessage);
+      toast({
+        variant: "destructive",
+        title: "Calculation Failed",
+        description: errorMessage,
+      });
+    } finally {
+      setLoading(false);
+    }
+  }
   
   const handleReset = () => {
-    setResult(null);
+    setRealtimeResult(null);
+    setHistoricalResult(null);
     setError(null);
   }
 
+  const currentResult = realtimeResult ?? historicalResult;
+
   return (
-    <div className="container mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <header className="text-center mb-8">
         <h1 className="font-headline text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
           BTC Mining Calculator
         </h1>
         <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
-          Enter your Bitcoin mining hashrate, power consumption in watts, and costs.
+          Calculate your potential Bitcoin mining profitability for right now, or over a historical date range.
         </p>
       </header>
       
-      <main className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-        <div className="lg:col-span-2">
-            <CalculatorForm onSubmit={handleCalculate} onReset={handleReset} loading={loading} />
-        </div>
-        <div className="lg:col-span-3">
-          {loading && <LoadingSkeleton />}
-          {error && !loading && (
-            <Card className="border-destructive bg-destructive/10 h-full flex items-center justify-center">
-              <CardContent className="p-6">
-                <p className="text-center font-medium text-destructive">
-                  {error}
-                </p>
-              </CardContent>
-            </Card>
-          )}
-          {result && !loading && <ResultsDisplay result={result} />}
-          {!loading && !result && !error && (
-             <Card className="h-full flex items-center justify-center">
-                <CardContent className="p-6">
-                    <p className="text-center text-muted-foreground">
-                        Enter your details and click "Calculate" to see your potential profit.
-                    </p>
-                </CardContent>
-            </Card>
-          )}
-        </div>
-      </main>
-
+      <Tabs defaultValue="realtime" className="w-full">
+        <TabsList className="grid w-full grid-cols-2 max-w-md mx-auto mb-8">
+          <TabsTrigger value="realtime">Real-time</TabsTrigger>
+          <TabsTrigger value="historical">Historical</TabsTrigger>
+        </TabsList>
+        <TabsContent value="realtime">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+            <div className="lg:col-span-2">
+                <CalculatorForm onSubmit={handleRealtimeCalculate} onReset={handleReset} loading={loading} />
+            </div>
+            <div className="lg:col-span-3">
+              {loading && <LoadingSkeleton />}
+              {error && !loading && <ErrorDisplay message={error} />}
+              {realtimeResult && !loading && <ResultsDisplay result={realtimeResult} />}
+              {!loading && !realtimeResult && !error && <InitialDisplay />}
+            </div>
+          </div>
+        </TabsContent>
+        <TabsContent value="historical">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+            <div className="lg:col-span-2">
+              <HistoricalCalculatorForm onSubmit={handleHistoricalCalculate} onReset={handleReset} loading={loading} />
+            </div>
+            <div className="lg:col-span-3">
+              {loading && <LoadingSkeleton />}
+              {error && !loading && <ErrorDisplay message={error} />}
+              {historicalResult && !loading && <HistoricalResultsDisplay result={historicalResult} />}
+              {!loading && !historicalResult && !error && <InitialDisplay />}
+            </div>
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
+
+function InitialDisplay() {
+  return (
+    <Card className="h-full flex items-center justify-center">
+       <CardContent className="p-6">
+           <p className="text-center text-muted-foreground">
+               Enter your details and click "Calculate" to see your potential profit.
+           </p>
+       </CardContent>
+   </Card>
+  )
+}
+
+function ErrorDisplay({message}: {message: string}) {
+  return (
+    <Card className="border-destructive bg-destructive/10 h-full flex items-center justify-center">
+      <CardContent className="p-6">
+        <p className="text-center font-medium text-destructive">
+          {message}
+        </p>
+      </CardContent>
+    </Card>
+  )
+}
+
 
 function LoadingSkeleton() {
     return (
@@ -105,6 +166,7 @@ function LoadingSkeleton() {
                 <div className="flex justify-center">
                     <Skeleton className="h-16 w-1/2" />
                 </div>
+                 <Skeleton className="h-48 w-full" />
             </CardContent>
         </Card>
     )

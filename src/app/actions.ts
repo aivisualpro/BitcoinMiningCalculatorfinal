@@ -71,3 +71,84 @@ export async function calculateRealtimeProfitability(
     return { error: e.message || "An internal error occurred during calculation." };
   }
 }
+
+export async function calculateHistoricalProfitability(
+  input: CalculationFormInput
+): Promise<{ data?: CalculationResult; error?: string }> {
+  try {
+    const { hashRate, hashRateUnit, powerConsumption, powerCost, poolFee, hardwareCost, dateRange } = input;
+
+    if (!dateRange || !dateRange.from || !dateRange.to) {
+      return { error: "Please provide a valid date range." };
+    }
+
+    const historicalData = await fetchHistoricalData({
+      startDate: format(dateRange.from, 'yyyy-MM-dd'),
+      endDate: format(dateRange.to, 'yyyy-MM-dd'),
+    });
+
+    if (!historicalData || historicalData.length === 0) {
+      return { error: "Could not fetch historical data for the selected range. Please try a different range." };
+    }
+
+    const hashRateTh = convertHashRateToTh(hashRate, hashRateUnit);
+    const dailyPowerConsumptionKwh = (powerConsumption * 24) / 1000;
+
+    let totalBtcMined = 0;
+    let totalRevenue = 0;
+    let totalPowerCost = 0;
+    let totalPoolFeeCost = 0;
+    
+    const dailyResults: DailyResult[] = historicalData.map(data => {
+      const date = new Date(data.date);
+      const blockReward = getBlockReward(date);
+      
+      const secondsToFindBlock = (data.difficulty * (2 ** 32)) / (hashRateTh * 1e12);
+      const btcMined = (SECONDS_PER_DAY / secondsToFindBlock) * blockReward;
+      const revenue = btcMined * data.price;
+      const powerCostForDay = dailyPowerConsumptionKwh * powerCost;
+      const poolFeeCost = revenue * (poolFee / 100);
+      const profit = revenue - powerCostForDay - poolFeeCost;
+
+      totalBtcMined += btcMined;
+      totalRevenue += revenue;
+      totalPowerCost += powerCostForDay;
+      totalPoolFeeCost += poolFeeCost;
+
+      return {
+        date: data.date,
+        price: data.price,
+        difficulty: data.difficulty,
+        btcMined,
+        revenue,
+        powerCost: powerCostForDay,
+        poolFeeCost,
+        profit,
+      };
+    });
+
+    const totalProfit = totalRevenue - totalPowerCost - totalPoolFeeCost;
+    const finalHardwareCost = hardwareCost || 0;
+    const netProfit = totalProfit - finalHardwareCost;
+    const days = dailyResults.length;
+
+    return {
+      data: {
+        dailyResults,
+        totals: {
+          totalBtcMined,
+          totalRevenue,
+          totalPowerCost,
+          totalPoolFeeCost,
+          totalProfit,
+          hardwareCost: finalHardwareCost,
+          netProfit,
+          days
+        },
+      }
+    };
+  } catch (e: any) {
+    console.error("Historical Calculation error:", e);
+    return { error: e.message || "An internal error occurred during calculation." };
+  }
+}

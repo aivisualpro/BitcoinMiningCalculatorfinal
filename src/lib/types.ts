@@ -7,7 +7,6 @@ export const calculationSchema = z.object({
   powerCost: z.coerce.number().min(0, { message: "Power cost cannot be negative." }),
   poolFee: z.coerce.number().min(0).max(100, { message: "Pool fee must be between 0 and 100." }),
   hardwareCost: z.coerce.number().min(0, { message: "Hardware cost cannot be negative." }).optional(),
-  // Date range is no longer needed for the new UI, but we keep it in the base schema for potential future use.
   dateRange: z.object({
     from: z.date().optional(),
     to: z.date().optional(),
@@ -16,7 +15,6 @@ export const calculationSchema = z.object({
 
 export type CalculationFormInput = z.infer<typeof calculationSchema>;
 
-// Kept for historical calculator if ever needed again.
 export interface DailyResult {
   date: string;
   price: number;
