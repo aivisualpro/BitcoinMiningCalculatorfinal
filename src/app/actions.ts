@@ -19,7 +19,7 @@ export async function calculateProfitability(
   input: CalculationFormInput
 ): Promise<{ data?: CalculationResult; error?: string }> {
   try {
-    const { hashRate, powerConsumption, powerCost, poolFee, dateRange } = input;
+    const { hashRate, powerConsumption, powerCost, poolFee, hardwareCost, dateRange } = input;
     const startDate = format(dateRange.from, 'yyyy-MM-dd');
     const endDate = format(dateRange.to || dateRange.from, 'yyyy-MM-dd');
 
@@ -30,14 +30,7 @@ export async function calculateProfitability(
     }
 
     const dailyResults: DailyResult[] = [];
-    const totals: CalculationTotals = {
-        totalBtcMined: 0,
-        totalRevenue: 0,
-        totalPowerCost: 0,
-        totalPoolFeeCost: 0,
-        totalProfit: 0,
-        days: historicalData.length
-    };
+    let totalProfit = 0;
 
     const powerConsumptionKW = powerConsumption / 1000;
     const dailyPowerCost = powerConsumptionKW * 24 * powerCost;
@@ -67,15 +60,31 @@ export async function calculateProfitability(
         profit: dailyProfit,
       });
 
-      totals.totalBtcMined += dailyBtcMined;
-      totals.totalRevenue += dailyRevenue;
-      totals.totalPowerCost += dailyPowerCost;
-      totals.totalPoolFeeCost += dailyPoolFeeCost;
-      totals.totalProfit += dailyProfit;
+      totalProfit += dailyProfit;
     }
     
     // Sort results by date descending
     dailyResults.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+    const totalBtcMined = dailyResults.reduce((sum, day) => sum + day.btcMined, 0);
+    const totalRevenue = dailyResults.reduce((sum, day) => sum + day.revenue, 0);
+    const totalPowerCost = dailyResults.reduce((sum, day) => sum + day.powerCost, 0);
+    const totalPoolFeeCost = dailyResults.reduce((sum, day) => sum + day.poolFeeCost, 0);
+
+    const hwCost = hardwareCost || 0;
+    const netProfit = totalProfit - hwCost;
+
+    const totals: CalculationTotals = {
+        totalBtcMined,
+        totalRevenue,
+        totalPowerCost,
+        totalPoolFeeCost,
+        totalProfit,
+        hardwareCost: hwCost,
+        netProfit,
+        days: historicalData.length
+    };
+
 
     return { data: { dailyResults, totals } };
   } catch (e: any) {

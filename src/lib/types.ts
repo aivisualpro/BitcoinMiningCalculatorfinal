@@ -6,6 +6,7 @@ export const calculationSchema = z.object({
   powerConsumption: z.coerce.number().positive({ message: "Power consumption must be positive." }),
   powerCost: z.coerce.number().min(0, { message: "Power cost cannot be negative." }),
   poolFee: z.coerce.number().min(0).max(100, { message: "Pool fee must be between 0 and 100." }),
+  hardwareCost: z.coerce.number().min(0, { message: "Hardware cost cannot be negative." }).optional(),
   dateRange: z.object({
     from: z.date({required_error: "A start date is required."}),
     to: z.date().optional(),
@@ -47,6 +48,8 @@ export interface CalculationTotals {
   totalPowerCost: number;
   totalPoolFeeCost: number;
   totalProfit: number;
+  hardwareCost: number;
+  netProfit: number;
   days: number;
 }
 

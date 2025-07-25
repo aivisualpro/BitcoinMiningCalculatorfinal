@@ -17,7 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Wallet, TrendingUp, Zap, WalletCards } from "lucide-react";
+import { Wallet, TrendingUp, Zap, WalletCards, Wrench } from "lucide-react";
 
 interface ResultsDisplayProps {
   result: CalculationResult;
@@ -46,11 +46,13 @@ function SummaryCard({
     value,
     icon: Icon,
     description,
+    valueClassName,
   }: {
     title: string;
     value: string;
     icon: React.ElementType;
     description?: string;
+    valueClassName?: string;
   }) {
     return (
       <Card>
@@ -59,7 +61,7 @@ function SummaryCard({
           <Icon className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{value}</div>
+          <div className={`text-2xl font-bold ${valueClassName}`}>{value}</div>
           {description && <p className="text-xs text-muted-foreground">{description}</p>}
         </CardContent>
       </Card>
@@ -69,15 +71,24 @@ function SummaryCard({
 export function ResultsDisplay({ result }: ResultsDisplayProps) {
   const { totals, dailyResults } = result;
 
+  const netProfitPositive = totals.netProfit >= 0;
+
   return (
     <div className="space-y-8">
       <section>
         <h2 className="text-2xl font-headline font-semibold mb-4">Summary</h2>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-            <SummaryCard title="Total Profit" value={formatCurrency(totals.totalProfit)} icon={Wallet} description={`Over ${totals.days} day(s)`}/>
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+            <SummaryCard 
+              title="Net Profit" 
+              value={formatCurrency(totals.netProfit)} 
+              icon={Wallet} 
+              description={`Over ${totals.days} day(s)`}
+              valueClassName={netProfitPositive ? 'text-green-400' : 'text-destructive'}
+            />
+            <SummaryCard title="Operating Profit" value={formatCurrency(totals.totalProfit)} icon={TrendingUp} description="Before hardware cost" />
             <SummaryCard title="Total BTC Mined" value={`${formatBtc(totals.totalBtcMined)} BTC`} icon={WalletCards} />
-            <SummaryCard title="Total Revenue" value={formatCurrency(totals.totalRevenue)} icon={TrendingUp} />
             <SummaryCard title="Total Power Cost" value={formatCurrency(totals.totalPowerCost)} icon={Zap} />
+            <SummaryCard title="Hardware Cost" value={formatCurrency(totals.hardwareCost)} icon={Wrench} />
         </div>
       </section>
 

@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { format, addDays } from "date-fns";
-import { Calendar as CalendarIcon, Cpu, DollarSign, Percent, Zap, Info } from "lucide-react";
+import { Calendar as CalendarIcon, Cpu, DollarSign, Percent, Zap, Info, Wrench } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ export function CalculatorForm({ onSubmit, loading }: CalculatorFormProps) {
       powerConsumption: 3250,
       powerCost: 0.1,
       poolFee: 1,
+      hardwareCost: 0,
       dateRange: {
         from: addDays(new Date(), -7),
         to: new Date(),
@@ -61,7 +62,7 @@ export function CalculatorForm({ onSubmit, loading }: CalculatorFormProps) {
               Enter your miner specs, costs, and the historical date range to calculate profitability.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <CardContent className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             <FormField
               control={form.control}
               name="hashRate"
@@ -124,9 +125,24 @@ export function CalculatorForm({ onSubmit, loading }: CalculatorFormProps) {
             />
             <FormField
               control={form.control}
+              name="hardwareCost"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="flex items-center gap-2">
+                    <Wrench /> Hardware Cost ($)
+                  </FormLabel>
+                  <FormControl>
+                    <Input type="number" placeholder="e.g., 5000" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
               name="dateRange"
               render={({ field }) => (
-                <FormItem className="flex flex-col lg:col-span-2">
+                <FormItem className="flex flex-col lg:col-span-2 xl:col-span-1">
                   <FormLabel>Date range</FormLabel>
                   <Popover>
                     <PopoverTrigger asChild>
@@ -173,7 +189,7 @@ export function CalculatorForm({ onSubmit, loading }: CalculatorFormProps) {
               )}
             />
           </CardContent>
-          <CardFooter>
+          <CardFooter className="lg:col-span-3 xl:col-span-4">
             <Button type="submit" disabled={loading} className="w-full bg-accent hover:bg-accent/90 text-accent-foreground">
               {loading ? "Calculating..." : "Calculate"}
             </Button>
