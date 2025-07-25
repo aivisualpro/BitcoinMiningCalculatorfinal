@@ -39,9 +39,6 @@ export async function calculateRealtimeProfitability(
     const { hashRate, hashRateUnit, powerConsumption, powerCost, poolFee } = input;
     
     const currentData = await fetchCurrentData();
-    if (!currentData) {
-      return { error: "Could not fetch current Bitcoin data. Please try again later." };
-    }
 
     const { price, difficulty } = currentData;
     const hashRateTh = convertHashRateToTh(hashRate, hashRateUnit);

@@ -16,16 +16,16 @@ const CurrentDataOutputSchema = z.object({
 });
 export type CurrentDataOutput = z.infer<typeof CurrentDataOutputSchema>;
 
-export async function fetchCurrentData(): Promise<CurrentDataOutput | undefined> {
+export async function fetchCurrentData(): Promise<CurrentDataOutput> {
   return fetchCurrentDataFlow();
 }
 
-const getCurrentData = ai.defineTool({
-  name: 'getCurrentData',
-  description: 'Fetches the current Bitcoin price from ticker and the current mining difficulty.',
-  outputSchema: CurrentDataOutputSchema,
-},
-async () => {
+const fetchCurrentDataFlow = ai.defineFlow(
+  {
+    name: 'fetchCurrentDataFlow',
+    outputSchema: CurrentDataOutputSchema,
+  },
+  async () => {
     const priceUrl = `https://blockchain.info/ticker`;
     const difficultyUrl = `https://blockchain.info/q/getdifficulty`;
 
@@ -45,23 +45,5 @@ async () => {
     const difficulty = parseFloat(difficultyData);
 
     return { price, difficulty };
-}
-);
-
-
-const fetchCurrentDataPrompt = ai.definePrompt({
-  name: 'fetchCurrentDataPrompt',
-  tools: [getCurrentData],
-  prompt: `Use the getCurrentData tool to fetch the current Bitcoin price and mining difficulty and return it.`,
-});
-
-const fetchCurrentDataFlow = ai.defineFlow(
-  {
-    name: 'fetchCurrentDataFlow',
-    outputSchema: CurrentDataOutputSchema,
-  },
-  async () => {
-    const {output} = await fetchCurrentDataPrompt({});
-    return output;
   }
 );
