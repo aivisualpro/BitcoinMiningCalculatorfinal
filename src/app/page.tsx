@@ -1,13 +1,14 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CalculatorForm } from "@/components/calculator-form";
 import { HistoricalCalculatorForm } from "@/components/historical-calculator-form";
 import { ResultsDisplay } from "@/components/results-display";
 import { HistoricalResultsDisplay } from "@/components/historical-results-display";
-import { type CalculationFormInput, type RealtimeCalculationResult, type CalculationResult } from "@/lib/types";
-import { calculateRealtimeProfitability, calculateHistoricalProfitability } from "@/app/actions";
+import { RealtimePriceTicker } from "@/components/realtime-price-ticker";
+import { type CalculationFormInput, type RealtimeCalculationResult, type CalculationResult, type CurrentData } from "@/lib/types";
+import { calculateRealtimeProfitability, calculateHistoricalProfitability, getRealtimeData } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,10 +17,31 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 function CalculatorPage() {
   const [realtimeResult, setRealtimeResult] = useState<RealtimeCalculationResult | null>(null);
   const [historicalResult, setHistoricalResult] = useState<CalculationResult | null>(null);
+  const [currentData, setCurrentData] = useState<CurrentData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [realtimeDataLoading, setRealtimeDataLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
   const [activeTab, setActiveTab] = useState("realtime");
+
+  useEffect(() => {
+    const fetchInitialData = async () => {
+      setRealtimeDataLoading(true);
+      const response = await getRealtimeData();
+      if (response.data) {
+        setCurrentData(response.data);
+      } else {
+         toast({
+            variant: "destructive",
+            title: "Failed to load real-time data",
+            description: response.error,
+         });
+      }
+      setRealtimeDataLoading(false);
+    };
+
+    fetchInitialData();
+  }, [toast]);
 
   const handleRealtimeCalculate = async (data: CalculationFormInput) => {
     setLoading(true);
@@ -85,7 +107,7 @@ function CalculatorPage() {
     <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <header className="text-center mb-8">
         <h1 className="font-headline text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-          Bitcoin Mining Calculator
+          Time Mine
         </h1>
         <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
           Calculate your potential Bitcoin mining profitability for right now, or over a historical date range.
@@ -98,15 +120,18 @@ function CalculatorPage() {
           <TabsTrigger value="historical">Historical</TabsTrigger>
         </TabsList>
         <TabsContent value="realtime">
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-            <div className="lg:col-span-2">
-                <CalculatorForm onSubmit={handleRealtimeCalculate} onReset={handleReset} loading={loading} />
-            </div>
-            <div className="lg:col-span-3">
-              {loading && <LoadingSkeleton />}
-              {error && !loading && <ErrorDisplay message={error} />}
-              {realtimeResult && !loading && <ResultsDisplay result={realtimeResult} />}
-              {!loading && !realtimeResult && !error && <InitialDisplay />}
+          <div className="space-y-8">
+            <RealtimePriceTicker data={currentData} loading={realtimeDataLoading} />
+            <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                <div className="lg:col-span-2">
+                    <CalculatorForm onSubmit={handleRealtimeCalculate} onReset={handleReset} loading={loading} />
+                </div>
+                <div className="lg:col-span-3">
+                  {loading && <LoadingSkeleton />}
+                  {error && !loading && <ErrorDisplay message={error} />}
+                  {realtimeResult && !loading && <ResultsDisplay result={realtimeResult} />}
+                  {!loading && !realtimeResult && !error && <InitialDisplay />}
+                </div>
             </div>
           </div>
         </TabsContent>

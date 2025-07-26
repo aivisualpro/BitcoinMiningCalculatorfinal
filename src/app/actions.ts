@@ -3,7 +3,7 @@
 
 import { fetchCurrentData } from "@/ai/flows/fetch-current-data";
 import { fetchHistoricalData } from "@/ai/flows/fetch-historical-data";
-import type { CalculationFormInput, CalculationResult, DailyResult, RealtimeCalculationResult, YearlyCalculationResult, YearlyResult } from "@/lib/types";
+import type { CalculationFormInput, CalculationResult, DailyResult, RealtimeCalculationResult, CurrentData } from "@/lib/types";
 import { format } from "date-fns";
 
 function getBlockReward(date: Date): number {
@@ -29,6 +29,16 @@ function convertHashRateToTh(hashRate: number, unit: string): number {
         return hashRate * 1000000;
       default:
         return hashRate; // Assume TH/s if unit is unknown
+    }
+}
+
+export async function getRealtimeData(): Promise<{ data?: CurrentData; error?: string }> {
+    try {
+        const currentData = await fetchCurrentData();
+        return { data: currentData };
+    } catch (e: any) {
+        console.error("Realtime data fetch error:", e);
+        return { error: e.message || "An internal error occurred while fetching real-time data." };
     }
 }
 

@@ -51,18 +51,10 @@ export interface RealtimeCalculationResult {
     poolFeePerDay: number;
 }
 
-export interface YearlyResult {
-  year: number;
-  btcMined: number;
-  revenue: number;
-  powerCost: number;
-  poolFeeCost: number;
-  profit: number;
-}
-
-export interface YearlyCalculationResult {
-  yearlyResults: YearlyResult[];
-  totalProfit: number;
-  hardwareCost: number;
-  netProfit: number;
+export interface CurrentData {
+  price: number;
+  price24hChange: number;
+  price24hChangePercent: number;
+  difficulty: number;
+  lastUpdated: string;
 }
