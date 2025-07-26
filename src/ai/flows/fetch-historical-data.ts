@@ -33,19 +33,20 @@ function generateHistoricalData(startDate: string, endDate: string): FetchHistor
     let currentDate = new Date(startDate);
     const lastDate = new Date(endDate);
 
-    // Start with some base values
-    let price = 5000;
-    let difficulty = 1_000_000_000_000;
+    // Start with more realistic base values, especially for difficulty
+    let price = 60000;
+    let difficulty = 88_000_000_000_000; // 88 Trillion, closer to current reality
 
     while (currentDate <= lastDate) {
         // Simulate some random fluctuations
-        price = price * (1 + (Math.random() - 0.49) * 0.1);
-        difficulty = difficulty * (1 + (Math.random() - 0.48) * 0.05);
+        // Less volatile daily changes for more realistic simulation
+        price = price * (1 + (Math.random() - 0.495) * 0.05); // Smaller daily price change
+        difficulty = difficulty * (1 + (Math.random() - 0.48) * 0.01); // Smaller daily difficulty change
 
         data.push({
             date: currentDate.toISOString().slice(0, 10),
-            price: Math.max(0, price), // Ensure price is not negative
-            difficulty: Math.max(1, difficulty), // Ensure difficulty is not negative
+            price: Math.max(1000, price), // Keep price realistic
+            difficulty: Math.max(1_000_000_000_000, difficulty), // Keep difficulty realistic
         });
 
         currentDate.setDate(currentDate.getDate() + 1);
