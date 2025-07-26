@@ -27,7 +27,7 @@ const FetchHistoricalDataOutputSchema = z.array(HistoricalDataSchema).describe('
 export type FetchHistoricalDataOutput = z.infer<typeof FetchHistoricalDataOutputSchema>;
 
 async function getHistoricalDifficulty(startDate: string, endDate: string): Promise<Map<string, number>> {
-    const url = `https://blockchain.info/q/getdifficulty?timespan=all`;
+    const url = `https://api.blockchain.info/charts/difficulty?timespan=all&format=json`;
     const response = await fetch(url, { cache: 'force-cache' });
     if (!response.ok) {
         throw new Error('Failed to fetch historical difficulty data.');

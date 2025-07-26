@@ -50,12 +50,18 @@ const formatBtc = (value: number) => {
     return value.toFixed(8);
 };
 
-const formatNumber = (value: number) => {
-    return new Intl.NumberFormat("en-US", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(value);
-}
+const formatDifficulty = (value: number): string => {
+    if (value >= 1e12) {
+        return `${(value / 1e12).toFixed(2)} T`;
+    }
+    if (value >= 1e9) {
+        return `${(value / 1e9).toFixed(2)} G`;
+    }
+    if (value >= 1e6) {
+        return `${(value / 1e6).toFixed(2)} M`;
+    }
+    return value.toString();
+};
 
 const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -295,7 +301,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                             <TableRow key={day.date}>
                                 <TableCell className="px-2 py-2 text-[10px]">{formatDate(day.date)}</TableCell>
                                 <TableCell className="text-right px-2 py-2 text-[10px]">{formatCurrency(day.price)}</TableCell>
-                                <TableCell className="text-right px-2 py-2 text-[10px]">{formatNumber(day.difficulty)}</TableCell>
+                                <TableCell className="text-right px-2 py-2 text-[10px]">{formatDifficulty(day.difficulty)}</TableCell>
                                 <TableCell className="text-right px-2 py-2 text-[10px]">{getBlockReward(day.date)}</TableCell>
                                 <TableCell className="text-right px-2 py-2 text-[10px]">{formatBtc(day.btcMined)}</TableCell>
                                 <TableCell className="text-right px-2 py-2 text-[10px]">{formatCurrency(day.revenue)}</TableCell>
