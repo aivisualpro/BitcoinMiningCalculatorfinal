@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useState } from "react";
@@ -18,6 +19,7 @@ function CalculatorPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  const [activeTab, setActiveTab] = useState("realtime");
 
   const handleRealtimeCalculate = async (data: CalculationFormInput) => {
     setLoading(true);
@@ -71,8 +73,11 @@ function CalculatorPage() {
   }
 
   const handleReset = () => {
-    setRealtimeResult(null);
-    setHistoricalResult(null);
+    if (activeTab === 'realtime') {
+      setRealtimeResult(null);
+    } else {
+      setHistoricalResult(null);
+    }
     setError(null);
   }
 
@@ -87,7 +92,7 @@ function CalculatorPage() {
         </p>
       </header>
       
-      <Tabs defaultValue="realtime" className="w-full">
+      <Tabs defaultValue="realtime" className="w-full" onValueChange={setActiveTab}>
         <TabsList className="grid w-full grid-cols-2 max-w-lg mx-auto mb-8">
           <TabsTrigger value="realtime">Real-time</TabsTrigger>
           <TabsTrigger value="historical">Historical</TabsTrigger>

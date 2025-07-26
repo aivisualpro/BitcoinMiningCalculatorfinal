@@ -1,9 +1,10 @@
+
 "use server";
 
 import { fetchCurrentData } from "@/ai/flows/fetch-current-data";
 import { fetchHistoricalData } from "@/ai/flows/fetch-historical-data";
 import type { CalculationFormInput, CalculationResult, DailyResult, RealtimeCalculationResult, YearlyCalculationResult, YearlyResult } from "@/lib/types";
-import { format } from "date-fns";
+import { format, isToday } from "date-fns";
 
 function getBlockReward(date: Date): number {
   const d = new Date(date);
@@ -81,10 +82,30 @@ export async function calculateHistoricalProfitability(
       return { error: "Please provide a valid date range." };
     }
 
-    const historicalData = await fetchHistoricalData({
-      startDate: format(dateRange.from, 'yyyy-MM-dd'),
-      endDate: format(dateRange.to, 'yyyy-MM-dd'),
+    const startDateStr = format(dateRange.from, 'yyyy-MM-dd');
+    const endDateStr = format(dateRange.to, 'yyyy-MM-dd');
+
+    let historicalData = await fetchHistoricalData({
+      startDate: startDateStr,
+      endDate: endDateStr,
     });
+    
+    // If the date range includes today, fetch live data for today to ensure consistency
+    if (dateRange.to >= new Date() && !isToday(dateRange.from)) {
+        const currentData = await fetchCurrentData();
+        const todayStr = format(new Date(), 'yyyy-MM-dd');
+        
+        // Replace today's simulated data with live data
+        historicalData = historicalData.filter(d => d.date !== todayStr);
+        historicalData.push({
+            date: todayStr,
+            price: currentData.price,
+            difficulty: currentData.difficulty
+        });
+        // Sort just in case
+        historicalData.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    }
+
 
     if (!historicalData || historicalData.length === 0) {
       return { error: "Could not fetch historical data for the selected range. Please try a different range." };
@@ -99,6 +120,9 @@ export async function calculateHistoricalProfitability(
     
     const dailyResults: DailyResult[] = historicalData.map(data => {
       const date = new Date(data.date);
+      // Add timezone offset to avoid date being off by one
+      date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
+
       const blockReward = getBlockReward(date);
       
       const secondsToFindBlock = (data.difficulty * (2 ** 32)) / (hashRateTh * 1e12);
