@@ -1,3 +1,4 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -31,6 +32,12 @@ import { cn } from "@/lib/utils"
 import { format, subYears } from "date-fns"
 import { DateRange } from "react-day-picker";
 import { addDays } from "date-fns";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion"
 
 
 interface HistoricalCalculatorFormProps {
@@ -48,7 +55,7 @@ export function HistoricalCalculatorForm({ onSubmit, onReset, loading }: Histori
       powerConsumption: 3250,
       powerCost: 0.05,
       poolFee: 0,
-      hardwareCost: 1500,
+      hardwareCost: 0,
       dateRange: {
         from: addDays(new Date(), -30),
         to: new Date()
@@ -201,19 +208,26 @@ export function HistoricalCalculatorForm({ onSubmit, onReset, loading }: Histori
                 </FormItem>
               )}
             />
-            <FormField
-                control={form.control}
-                name="hardwareCost"
-                render={({ field }) => (
-                    <FormItem>
-                    <FormLabel>Hardware Cost ($) (Optional)</FormLabel>
-                    <FormControl>
-                        <Input type="number" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                    </FormItem>
-                )}
-            />
+             <Accordion type="single" collapsible className="w-full">
+                <AccordionItem value="item-1">
+                    <AccordionTrigger className="text-sm">Advanced</AccordionTrigger>
+                    <AccordionContent>
+                        <FormField
+                            control={form.control}
+                            name="hardwareCost"
+                            render={({ field }) => (
+                                <FormItem>
+                                <FormLabel>Hardware Cost ($) (Optional)</FormLabel>
+                                <FormControl>
+                                    <Input type="number" {...field} />
+                                </FormControl>
+                                <FormMessage />
+                                </FormItem>
+                            )}
+                        />
+                    </AccordionContent>
+                </AccordionItem>
+            </Accordion>
           </CardContent>
           <CardFooter className="flex justify-between gap-2 pt-4">
              <Button type="button" variant="outline" onClick={handleResetClick} disabled={loading}>
