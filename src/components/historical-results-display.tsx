@@ -58,7 +58,7 @@ const formatNumber = (value: number) => {
 }
 
 const formatDate = (dateString: string) => {
-    return dateString;
+    return new Date(dateString).toISOString().slice(0, 10);
 }
 
 const getBlockReward = (dateString: string): number => {
@@ -83,52 +83,62 @@ const chartConfig = {
 
 export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayProps) {
   const { totals, dailyResults } = result;
-  const exportRef = useRef<HTMLDivElement>(null);
+  const reportRef = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
   const { toast } = useToast();
 
   const handleExport = async () => {
-    const reportElement = exportRef.current;
+    const reportElement = reportRef.current;
     if (!reportElement) return;
+
+    const chartElement = reportElement.querySelector<HTMLElement>('#pdf-chart-summary');
+    const tableElement = reportElement.querySelector<HTMLElement>('#pdf-table');
+
+    if (!chartElement || !tableElement) {
+        toast({
+            variant: "destructive",
+            title: "Export Failed",
+            description: "Could not find the required elements to generate the PDF.",
+        });
+        return;
+    }
 
     setExporting(true);
     
     try {
-        const canvas = await html2canvas(reportElement, {
-            scale: 1.5,
-            backgroundColor: '#ffffff', // Explicitly set background to white
-        });
-        
-        const imgData = canvas.toDataURL('image/jpeg', 0.8);
-        
-        // A4 page dimensions in pixels at 96 DPI: 1123 x 794 (landscape)
-        const pdfWidth = 1123;
-        const pdfHeight = 794;
-        
-        const canvasWidth = canvas.width;
-        const canvasHeight = canvas.height;
-        
-        // Calculate the aspect ratio to fit the image onto the PDF page
-        const ratio = canvasWidth / canvasHeight;
-        let imgWidth = pdfWidth;
-        let imgHeight = pdfWidth / ratio;
-        
-        if (imgHeight > pdfHeight) {
-            imgHeight = pdfHeight;
-            imgWidth = pdfHeight * ratio;
-        }
-        
-        // Center the image on the PDF page
-        const xOffset = (pdfWidth - imgWidth) / 2;
-        const yOffset = (pdfHeight - imgHeight) / 2;
-
         const pdf = new jsPDF({
-            orientation: 'l', // landscape
+            orientation: 'p',
             unit: 'px',
-            format: [pdfWidth, pdfHeight],
+            format: 'a4',
+        });
+
+        const canvas = await html2canvas(chartElement, {
+            scale: 2, // Higher scale for better quality chart/summary
+            backgroundColor: '#ffffff',
         });
         
-        pdf.addImage(imgData, 'JPEG', xOffset, yOffset, imgWidth, imgHeight);
+        const imgData = canvas.toDataURL('image/png');
+        const imgWidth = pdf.internal.pageSize.getWidth() - 20;
+        const imgHeight = (canvas.height * imgWidth) / canvas.width;
+        
+        pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
+
+        // A4 page height is roughly 632px in the 'px' unit of jsPDF
+        // Add table below the image, check if we need a new page
+        let tableY = imgHeight + 20; 
+        if (tableY > pdf.internal.pageSize.getHeight()) {
+            pdf.addPage();
+            tableY = 10;
+        }
+
+        await pdf.html(tableElement, {
+            x: 10,
+            y: tableY,
+            width: pdf.internal.pageSize.getWidth() - 20,
+            windowWidth: tableElement.scrollWidth,
+            autoPaging: 'text',
+        });
+
         pdf.save(`Bednarik-Historical-Report-${new Date().toISOString().slice(0,10)}.pdf`);
 
     } catch(e: any) {
@@ -136,7 +146,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
         toast({
             variant: "destructive",
             title: "Export Failed",
-            description: "An unexpected error occurred while generating the PDF.",
+            description: e.message || "An unexpected error occurred while generating the PDF.",
         });
     } finally {
         setExporting(false);
@@ -152,78 +162,84 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                 {exporting ? 'Exporting...' : 'Export to PDF'}
             </Button>
         </div>
-        <div ref={exportRef} className="space-y-8 p-4 rounded-lg">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Profitability Chart</CardTitle>
-                    <CardDescription>Daily profit over the selected period.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <ChartContainer config={chartConfig} className="h-64 w-full">
-                        <AreaChart data={dailyResults} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                            <CartesianGrid vertical={false} />
-                            <XAxis
-                                dataKey="date"
-                                tickLine={false}
-                                axisLine={false}
-                                tickMargin={8}
-                                tickFormatter={(value) => {
-                                    const date = new Date(value);
-                                    return date.toLocaleDateString("en-US", {
-                                        month: "short",
-                                        day: "numeric",
-                                        timeZone: 'UTC' 
-                                    });
-                                }}
-                            />
-                            <YAxis
-                                tickFormatter={(value) => `$${value}`}
-                                tickLine={false}
-                                axisLine={false}
-                                tickMargin={8}
-                            />
-                            <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                            <ChartLegend content={<ChartLegendContent />} />
-                            <Area
-                                dataKey="revenue"
-                                type="natural"
-                                fill="var(--color-revenue)"
-                                fillOpacity={0.4}
-                                stroke="var(--color-revenue)"
-                                stackId="a"
-                            />
-                            <Area
-                                dataKey="profit"
-                                type="natural"
-                                fill="var(--color-profit)"
-                                fillOpacity={0.4}
-                                stroke="var(--color-profit)"
-                                stackId="a"
-                            />
-                        </AreaChart>
-                    </ChartContainer>
-                </CardContent>
-            </Card>
-            <Card>
-                <CardHeader>
-                    <CardTitle>Summary ({totals.days} days)</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-center">
-                        <StatBox label="Total Revenue" value={formatCurrency(totals.totalRevenue)} />
-                        <StatBox label="Total Power Cost" value={formatCurrency(totals.totalPowerCost)} className="text-destructive" />
-                        <StatBox label="Total Pool Fees" value={formatCurrency(totals.totalPoolFeeCost)} className="text-yellow-500"/>
-                        <StatBox label="Gross Profit" value={formatCurrency(totals.totalProfit)} />
-                        <StatBox label="Hardware Cost" value={formatCurrency(totals.hardwareCost)} className="text-destructive" />
-                        <StatBox label="Net Profit" value={formatCurrency(totals.netProfit)} isLarge={true} className={totals.netProfit > 0 ? "text-green-400" : "text-destructive"} />
-                    </div>
-                    <div className="text-center mt-6 pt-4 border-t">
-                        <p className="text-3xl font-bold">{formatBtc(totals.totalBtcMined)} BTC</p>
-                        <p className="text-sm text-muted-foreground">Total Bitcoin Mined</p>
-                    </div>
-                </CardContent>
-            </Card>
-            <Card>
+        {/* Wrapper for PDF export content */}
+        <div ref={reportRef} className="space-y-8 rounded-lg">
+            {/* Section for Chart and Summary */}
+            <div id="pdf-chart-summary" className="p-4 space-y-8 bg-card">
+                 <Card>
+                    <CardHeader>
+                        <CardTitle>Profitability Chart</CardTitle>
+                        <CardDescription>Daily profit over the selected period.</CardDescription>
+                    </CardHeader>
+                    <CardContent>
+                        <ChartContainer config={chartConfig} className="h-64 w-full">
+                            <AreaChart data={dailyResults} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                                <CartesianGrid vertical={false} />
+                                <XAxis
+                                    dataKey="date"
+                                    tickLine={false}
+                                    axisLine={false}
+                                    tickMargin={8}
+                                    tickFormatter={(value) => {
+                                        const date = new Date(value);
+                                        return date.toLocaleDateString("en-US", {
+                                            month: "short",
+                                            day: "numeric",
+                                            timeZone: 'UTC' 
+                                        });
+                                    }}
+                                />
+                                <YAxis
+                                    tickFormatter={(value) => `$${value}`}
+                                    tickLine={false}
+                                    axisLine={false}
+                                    tickMargin={8}
+                                />
+                                <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                                <ChartLegend content={<ChartLegendContent />} />
+                                <Area
+                                    dataKey="revenue"
+                                    type="natural"
+                                    fill="var(--color-revenue)"
+                                    fillOpacity={0.4}
+                                    stroke="var(--color-revenue)"
+                                    stackId="a"
+                                />
+                                <Area
+                                    dataKey="profit"
+                                    type="natural"
+                                    fill="var(--color-profit)"
+                                    fillOpacity={0.4}
+                                    stroke="var(--color-profit)"
+                                    stackId="a"
+                                />
+                            </AreaChart>
+                        </ChartContainer>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader>
+                        <CardTitle>Summary ({totals.days} days)</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-center">
+                            <StatBox label="Total Revenue" value={formatCurrency(totals.totalRevenue)} />
+                            <StatBox label="Total Power Cost" value={formatCurrency(totals.totalPowerCost)} className="text-destructive" />
+                            <StatBox label="Total Pool Fees" value={formatCurrency(totals.totalPoolFeeCost)} className="text-yellow-500"/>
+                            <StatBox label="Gross Profit" value={formatCurrency(totals.totalProfit)} />
+                            <StatBox label="Hardware Cost" value={formatCurrency(totals.hardwareCost)} className="text-destructive" />
+                            <StatBox label="Net Profit" value={formatCurrency(totals.netProfit)} isLarge={true} className={totals.netProfit > 0 ? "text-green-400" : "text-destructive"} />
+                        </div>
+                        <div className="text-center mt-6 pt-4 border-t">
+                            <p className="text-3xl font-bold">{formatBtc(totals.totalBtcMined)} BTC</p>
+                            <p className="text-sm text-muted-foreground">Total Bitcoin Mined</p>
+                        </div>
+                    </CardContent>
+                </Card>
+            </div>
+           
+            {/* Section for Table */}
+            <Card id="pdf-table-card">
                 <CardHeader>
                     <CardTitle>Daily Breakdown ({totals.days} days)</CardTitle>
                     <CardDescription>
@@ -231,30 +247,30 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Table>
+                    <Table id="pdf-table">
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="px-2 py-2 text-[11px] whitespace-nowrap">Date</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Price</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Difficulty</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Block Reward</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">BTC Mined</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Revenue</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Costs</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Profit</TableHead>
+                                <TableHead className="px-2 py-2 text-[10px] whitespace-nowrap">Date</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Price</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Difficulty</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Block Reward</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">BTC Mined</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Revenue</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Costs</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Profit</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {[...dailyResults].reverse().map((day) => (
                             <TableRow key={day.date}>
-                                <TableCell className="px-2 py-2 text-[11px]">{formatDate(day.date)}</TableCell>
-                                <TableCell className="text-right px-2 py-2 text-[11px]">{formatCurrency(day.price)}</TableCell>
-                                <TableCell className="text-right px-2 py-2 text-[11px]">{formatNumber(day.difficulty)}</TableCell>
-                                <TableCell className="text-right px-2 py-2 text-[11px]">{getBlockReward(day.date)}</TableCell>
-                                <TableCell className="text-right px-2 py-2 text-[11px]">{formatBtc(day.btcMined)}</TableCell>
-                                <TableCell className="text-right px-2 py-2 text-[11px]">{formatCurrency(day.revenue)}</TableCell>
-                                <TableCell className="text-right text-destructive px-2 py-2 text-[11px]">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
-                                <TableCell className={`text-right font-medium px-2 py-2 text-[11px] ${day.profit > 0 ? 'text-green-400' : 'text-destructive'}`}>
+                                <TableCell className="px-2 py-2 text-[10px]">{formatDate(day.date)}</TableCell>
+                                <TableCell className="text-right px-2 py-2 text-[10px]">{formatCurrency(day.price)}</TableCell>
+                                <TableCell className="text-right px-2 py-2 text-[10px]">{formatNumber(day.difficulty)}</TableCell>
+                                <TableCell className="text-right px-2 py-2 text-[10px]">{getBlockReward(day.date)}</TableCell>
+                                <TableCell className="text-right px-2 py-2 text-[10px]">{formatBtc(day.btcMined)}</TableCell>
+                                <TableCell className="text-right px-2 py-2 text-[10px]">{formatCurrency(day.revenue)}</TableCell>
+                                <TableCell className="text-right text-destructive px-2 py-2 text-[10px]">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
+                                <TableCell className={`text-right font-medium px-2 py-2 text-[10px] ${day.profit > 0 ? 'text-green-400' : 'text-destructive'}`}>
                                     {formatCurrency(day.profit)}
                                 </TableCell>
                             </TableRow>
@@ -276,3 +292,5 @@ function StatBox({ label, value, className, isLarge = false }: { label: string; 
       </div>
     );
 }
+
+    
