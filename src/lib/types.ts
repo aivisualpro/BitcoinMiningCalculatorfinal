@@ -11,6 +11,14 @@ export const calculationSchema = z.object({
     from: z.date().optional(),
     to: z.date().optional(),
   }).optional(),
+}).refine(data => {
+    if (data.dateRange?.from && data.dateRange?.to) {
+        return data.dateRange.to >= data.dateRange.from;
+    }
+    return true;
+}, {
+    message: "End date cannot be earlier than start date.",
+    path: ["dateRange"],
 });
 
 export type CalculationFormInput = z.infer<typeof calculationSchema>;
@@ -29,6 +37,7 @@ export interface DailyResult {
 export interface CalculationTotals {
   totalBtcMined: number;
   totalRevenue: number;
+
   totalPowerCost: number;
   totalPoolFeeCost: number;
   totalProfit: number;
@@ -53,5 +62,3 @@ export interface CurrentData {
   difficulty: number;
   lastUpdated: string;
 }
-
-    
