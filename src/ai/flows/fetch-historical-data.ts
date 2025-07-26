@@ -39,34 +39,62 @@ const getHistoricalData = ai.defineTool({
 async (input) => {
   const {startDate, endDate} = input;
   const baseUrl = 'https://api.blockchain.info/charts/';
-  const priceUrl = `${baseUrl}market-price?timespan=${getDateDiff(startDate, endDate)}days&format=json`;
-  const difficultyUrl = `${baseUrl}difficulty?timespan=${getDateDiff(startDate, endDate)}days&format=json`;
+  // Note: The timespan parameter might not be perfectly accurate for all ranges, but it's what the API supports.
+  const timespan = `${getDateDiff(startDate, endDate)}days`;
+  const priceUrl = `${baseUrl}market-price?timespan=${timespan}&format=json`;
+  const difficultyUrl = `${baseUrl}difficulty?timespan=${timespan}&format=json`;
 
-  const [priceData, difficultyData] = await Promise.all([
-    fetch(priceUrl).then(res => res.json()),
-    fetch(difficultyUrl).then(res => res.json()),
+  const [priceResponse, difficultyResponse] = await Promise.all([
+    fetch(priceUrl),
+    fetch(difficultyUrl),
   ]);
 
-  if (!priceData || !difficultyData || !priceData.values || !difficultyData.values) {
-    throw new Error('Failed to fetch historical data from the API.');
+  if (!priceResponse.ok || !difficultyResponse.ok) {
+    throw new Error('Failed to fetch historical data from Blockchain.info API.');
   }
 
-  const historicalData: FetchHistoricalDataOutput = priceData.values.map(pricePoint => {
-    const date = new Date(pricePoint.x * 1000).toISOString().slice(0, 10);
-    const price = pricePoint.y;
-    const difficultyValue = difficultyData.values.find(d => new Date(d.x * 1000).toISOString().slice(0, 10) === date);
-    
-    if (difficultyValue) {
-      return {
-        date,
-        price,
-        difficulty: difficultyValue.y,
-      };
-    }
-    return null;
-  }).filter(Boolean); // Filter out any null entries
+  const priceData = await priceResponse.json();
+  const difficultyData = await difficultyResponse.json();
 
-  return historicalData;
+  if (!priceData?.values || !difficultyData?.values) {
+    throw new Error('Invalid data format from Blockchain.info API.');
+  }
+
+  // Create maps for efficient lookup
+  const priceMap = new Map<string, number>();
+  for (const point of priceData.values) {
+    const date = new Date(point.x * 1000).toISOString().slice(0, 10);
+    priceMap.set(date, point.y);
+  }
+
+  const difficultyMap = new Map<string, number>();
+  for (const point of difficultyData.values) {
+    const date = new Date(point.x * 1000).toISOString().slice(0, 10);
+    difficultyMap.set(date, point.y);
+  }
+
+  // Merge data, ensuring both price and difficulty exist for a date
+  const historicalData: FetchHistoricalDataOutput = [];
+  const allDates = new Set([...priceMap.keys(), ...difficultyMap.keys()]);
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  
+  for (const dateStr of allDates) {
+    const currentDate = new Date(dateStr);
+    // Ensure the date is within the requested range
+    if (currentDate >= start && currentDate <= end) {
+      if (priceMap.has(dateStr) && difficultyMap.has(dateStr)) {
+        historicalData.push({
+          date: dateStr,
+          price: priceMap.get(dateStr)!,
+          difficulty: difficultyMap.get(dateStr)!,
+        });
+      }
+    }
+  }
+  
+  // Sort by date ascending
+  return historicalData.sort((a, b) => a.date.localeCompare(b.date));
 }
 );
 
