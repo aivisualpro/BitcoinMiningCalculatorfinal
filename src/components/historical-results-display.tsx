@@ -44,7 +44,9 @@ const formatBtc = (value: number) => {
 };
 
 const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const date = new Date(dateString);
+    // Add timezone offset to prevent date from shifting
+    return new Date(date.valueOf() + date.getTimezoneOffset() * 60 * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
 const chartConfig = {
@@ -61,10 +63,10 @@ const chartConfig = {
 export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayProps) {
   const { totals, dailyResults } = result;
   
-  const formattedDailyResults = dailyResults.map(d => ({
+  const formattedDailyResultsForChart = dailyResults.map(d => ({
     ...d,
-    date: formatDate(d.date),
-  })).reverse(); // reverse to show oldest first
+    date: new Date(d.date).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }),
+  }));
 
   return (
     <div className="space-y-8">
@@ -75,14 +77,13 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
             </CardHeader>
             <CardContent>
                 <ChartContainer config={chartConfig} className="h-64 w-full">
-                    <AreaChart data={formattedDailyResults} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                    <AreaChart data={formattedDailyResultsForChart} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                         <CartesianGrid vertical={false} />
                          <XAxis
                             dataKey="date"
                             tickLine={false}
                             axisLine={false}
                             tickMargin={8}
-                            tickFormatter={(value) => value.slice(0, 3)}
                         />
                         <YAxis
                             tickFormatter={(value) => `$${value}`}
@@ -150,7 +151,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {dailyResults.map((day) => (
+                        {[...dailyResults].reverse().map((day) => (
                         <TableRow key={day.date}>
                             <TableCell>{formatDate(day.date)}</TableCell>
                             <TableCell className="text-right">{formatBtc(day.btcMined)}</TableCell>
