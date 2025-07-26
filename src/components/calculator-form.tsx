@@ -148,7 +148,7 @@ export function CalculatorForm({ onSubmit, onReset, loading }: CalculatorFormPro
                             name="hardwareCost"
                             render={({ field }) => (
                                 <FormItem>
-                                <FormLabel>Hardware Cost ($)</FormLabel>
+                                <FormLabel>Hardware Cost ($) (Optional)</FormLabel>
                                 <FormControl>
                                     <Input type="number" {...field} />
                                 </FormControl>
@@ -165,7 +165,7 @@ export function CalculatorForm({ onSubmit, onReset, loading }: CalculatorFormPro
               <RefreshCw className="mr-2 h-4 w-4" /> Reset
             </Button>
             <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
-              {loading ? "Calculating..." : "Calculate Mining Profit"}
+              {loading ? "Calculating..." : "Calculate"}
             </Button>
           </CardFooter>
         </Card>

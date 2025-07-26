@@ -194,7 +194,7 @@ export function HistoricalCalculatorForm({ onSubmit, onReset, loading }: Histori
                 name="hardwareCost"
                 render={({ field }) => (
                     <FormItem>
-                    <FormLabel>Hardware Cost ($)</FormLabel>
+                    <FormLabel>Hardware Cost ($) (Optional)</FormLabel>
                     <FormControl>
                         <Input type="number" {...field} />
                     </FormControl>
@@ -208,7 +208,7 @@ export function HistoricalCalculatorForm({ onSubmit, onReset, loading }: Histori
               <RefreshCw className="mr-2 h-4 w-4" /> Reset
             </Button>
             <Button type="submit" disabled={loading} className="w-full bg-primary hover:bg-primary/90 text-primary-foreground">
-              {loading ? "Calculating..." : "Calculate Historical Profit"}
+              {loading ? "Calculating..." : "Calculate"}
             </Button>
           </CardFooter>
         </Card>
