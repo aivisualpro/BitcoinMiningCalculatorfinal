@@ -90,18 +90,34 @@ export async function calculateHistoricalProfitability(
       endDate: endDateStr,
     });
     
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const rangeEnd = new Date(dateRange.to);
+    rangeEnd.setHours(0,0,0,0);
+
     // If the date range includes today, fetch live data for today to ensure consistency
-    if (dateRange.to >= new Date() && !isToday(dateRange.from)) {
+    if (rangeEnd >= today) {
         const currentData = await fetchCurrentData();
         const todayStr = format(new Date(), 'yyyy-MM-dd');
         
-        // Replace today's simulated data with live data
-        historicalData = historicalData.filter(d => d.date !== todayStr);
-        historicalData.push({
-            date: todayStr,
-            price: currentData.price,
-            difficulty: currentData.difficulty
-        });
+        // Replace today's simulated data with live data if it exists
+        const todayIndex = historicalData.findIndex(d => d.date === todayStr);
+
+        if (todayIndex !== -1) {
+             historicalData[todayIndex] = {
+                date: todayStr,
+                price: currentData.price,
+                difficulty: currentData.difficulty
+            };
+        } else {
+            // If today is not in the range for some reason, add it.
+            historicalData.push({
+                date: todayStr,
+                price: currentData.price,
+                difficulty: currentData.difficulty
+            });
+        }
+       
         // Sort just in case
         historicalData.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     }
