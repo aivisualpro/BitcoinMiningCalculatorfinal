@@ -244,7 +244,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
       className="px-2 py-2 text-[10px] whitespace-nowrap cursor-pointer hover:bg-muted/50"
       onClick={() => requestSort(sortKey)}
     >
-      <div className="flex items-center justify-end">
+      <div className="flex items-center">
         {children}
         {getSortIcon(sortKey)}
       </div>
@@ -356,7 +356,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                                 </TableHead>
                                 <SortableHeader sortKey="price">BTC Price (high)</SortableHeader>
                                 <SortableHeader sortKey="difficulty">Difficulty</SortableHeader>
-                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Block Reward</TableHead>
+                                <TableHead className="px-2 py-2 text-[10px] whitespace-nowrap">Block Reward</TableHead>
                                 <SortableHeader sortKey="btcMined">BTC Mined</SortableHeader>
                                 <SortableHeader sortKey="revenue">Revenue</SortableHeader>
                                 <SortableHeader sortKey="costs">Costs</SortableHeader>
@@ -367,13 +367,13 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                             {sortedDailyResults.map((day) => (
                             <TableRow key={day.date}>
                                 <TableCell className="px-2 py-2 text-[10px]">{formatDate(day.date)}</TableCell>
-                                <TableCell className="text-right px-2 py-2 text-[10px]">{formatCurrency(day.price)}</TableCell>
-                                <TableCell className="text-right px-2 py-2 text-[10px]">{formatDifficulty(day.difficulty)}</TableCell>
-                                <TableCell className="text-right px-2 py-2 text-[10px]">{getBlockReward(day.date)}</TableCell>
-                                <TableCell className="text-right px-2 py-2 text-[10px]">{formatBtc(day.btcMined)}</TableCell>
-                                <TableCell className="text-right px-2 py-2 text-[10px]">{formatCurrency(day.revenue)}</TableCell>
-                                <TableCell className="text-right text-destructive px-2 py-2 text-[10px]">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
-                                <TableCell className={cn(`text-right font-medium px-2 py-2 text-[10px]`, day.profit > 0 ? 'text-green-400' : 'text-destructive')}>
+                                <TableCell className="px-2 py-2 text-[10px]">{formatCurrency(day.price)}</TableCell>
+                                <TableCell className="px-2 py-2 text-[10px]">{formatDifficulty(day.difficulty)}</TableCell>
+                                <TableCell className="px-2 py-2 text-[10px]">{getBlockReward(day.date)}</TableCell>
+                                <TableCell className="px-2 py-2 text-[10px]">{formatBtc(day.btcMined)}</TableCell>
+                                <TableCell className="px-2 py-2 text-[10px]">{formatCurrency(day.revenue)}</TableCell>
+                                <TableCell className="text-destructive px-2 py-2 text-[10px]">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
+                                <TableCell className={cn(`font-medium px-2 py-2 text-[10px]`, day.profit > 0 ? 'text-green-400' : 'text-destructive')}>
                                     {formatCurrency(day.profit)}
                                 </TableCell>
                             </TableRow>
@@ -396,5 +396,7 @@ function StatBox({ label, value, className, isLarge = false }: { label: string; 
     );
 }
 
+
+    
 
     
