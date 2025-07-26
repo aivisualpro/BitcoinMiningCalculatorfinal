@@ -45,6 +45,7 @@ async function getHistoricalDifficulty(startDate: string, endDate: string): Prom
     let dataIndex = 0;
 
     while (currentDate <= lastDate) {
+        currentDate.setMinutes(currentDate.getMinutes() + currentDate.getTimezoneOffset());
         const dateString = formatISO(currentDate, { representation: 'date' });
         
         while(dataIndex + 1 < sortedData.length && startOfDay(new Date(sortedData[dataIndex + 1].x * 1000)) <= currentDate) {
@@ -102,6 +103,7 @@ async function getHistoricalPrice(startDate: string, endDate: string): Promise<M
     // Now populate the price map for the entire date range
     let currentDate = start;
     while (currentDate <= end) {
+        currentDate.setMinutes(currentDate.getMinutes() + currentDate.getTimezoneOffset());
         const dateString = formatISO(currentDate, { representation: 'date' });
         const price = dailyHighs.get(dateString);
         if (price !== undefined) {
@@ -139,6 +141,8 @@ const fetchHistoricalDataFlow = ai.defineFlow(
     let lastKnownDifficulty = 0;
     
     while(currentDate <= lastDate) {
+        // THIS IS THE FIX: Adjust for timezone offset to prevent date shifting.
+        currentDate.setMinutes(currentDate.getMinutes() + currentDate.getTimezoneOffset());
         const dateString = formatISO(currentDate, { representation: 'date' });
         
         const price = priceMap.get(dateString);
