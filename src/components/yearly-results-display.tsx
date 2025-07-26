@@ -24,7 +24,7 @@ import {
   ChartLegend,
   ChartLegendContent,
 } from "@/components/ui/chart"
-import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, XAxis, YAxis, Line } from "recharts";
 import { ChartConfig } from "@/components/ui/chart";
 
 interface YearlyResultsDisplayProps {
@@ -44,6 +44,13 @@ const formatBtc = (value: number) => {
     return value.toFixed(8);
 };
 
+const formatPercent = (value: number) => {
+    if (value === Infinity || isNaN(value)) {
+        return "N/A";
+    }
+    return `${value.toFixed(2)}%`;
+};
+
 const chartConfig = {
     profit: {
         label: "Profit",
@@ -53,23 +60,35 @@ const chartConfig = {
         label: "Revenue",
         color: "hsl(var(--chart-1))",
     },
+    yoyGrowth: {
+        label: "YoY Growth",
+        color: "hsl(var(--chart-5))",
+    }
 } satisfies ChartConfig
 
 export function YearlyResultsDisplay({ result }: YearlyResultsDisplayProps) {
   const { yearlyResults, totalProfit, hardwareCost, netProfit } = result;
   
-  const chartData = yearlyResults.map(item => ({...item, year: String(item.year)}));
+  const chartData = yearlyResults.map((item, index) => {
+      const prevYearProfit = index > 0 ? yearlyResults[index - 1].profit : 0;
+      const yoyGrowth = prevYearProfit !== 0 ? ((item.profit - prevYearProfit) / Math.abs(prevYearProfit)) * 100 : Infinity;
+      return {
+          ...item, 
+          year: String(item.year),
+          yoyGrowth
+      }
+  });
 
   return (
     <div className="space-y-8">
         <Card>
             <CardHeader>
                 <CardTitle>Profitability Chart</CardTitle>
-                <CardDescription>Yearly profit over the selected period.</CardDescription>
+                <CardDescription>Yearly profit and Year-over-Year growth over the selected period.</CardDescription>
             </CardHeader>
             <CardContent>
                 <ChartContainer config={chartConfig} className="h-64 w-full">
-                    <BarChart data={chartData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                    <BarChart data={chartData} margin={{ top: 10, right: 30, left: 20, bottom: 0 }}>
                         <CartesianGrid vertical={false} />
                          <XAxis
                             dataKey="year"
@@ -78,7 +97,16 @@ export function YearlyResultsDisplay({ result }: YearlyResultsDisplayProps) {
                             tickMargin={8}
                         />
                         <YAxis
+                            yAxisId="left"
                             tickFormatter={(value) => `$${Math.round(value / 1000)}k`}
+                            tickLine={false}
+                            axisLine={false}
+                            tickMargin={8}
+                        />
+                         <YAxis
+                            yAxisId="right"
+                            orientation="right"
+                            tickFormatter={(value) => `${value}%`}
                             tickLine={false}
                             axisLine={false}
                             tickMargin={8}
@@ -86,16 +114,29 @@ export function YearlyResultsDisplay({ result }: YearlyResultsDisplayProps) {
                         <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
                         <ChartLegend content={<ChartLegendContent />} />
                         <Bar
+                            yAxisId="left"
                             dataKey="revenue"
                             fill="var(--color-revenue)"
                             radius={4}
                             stackId="a"
                         />
                         <Bar
+                            yAxisId="left"
                             dataKey="profit"
                             fill="var(--color-profit)"
                             radius={4}
                             stackId="a"
+                        />
+                        <Line
+                            yAxisId="right"
+                            type="monotone"
+                            dataKey="yoyGrowth"
+                            stroke="var(--color-yoyGrowth)"
+                            strokeWidth={2}
+                            dot={{
+                                fill: "var(--color-yoyGrowth)",
+                                r: 4
+                            }}
                         />
                     </BarChart>
                 </ChartContainer>
@@ -129,10 +170,11 @@ export function YearlyResultsDisplay({ result }: YearlyResultsDisplayProps) {
                             <TableHead className="text-right">Revenue</TableHead>
                             <TableHead className="text-right">Costs</TableHead>
                             <TableHead className="text-right">Profit</TableHead>
+                            <TableHead className="text-right">YoY Profit Growth</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
-                        {yearlyResults.map((yearData) => (
+                        {chartData.map((yearData) => (
                         <TableRow key={yearData.year}>
                             <TableCell>{yearData.year}</TableCell>
                             <TableCell className="text-right">{formatBtc(yearData.btcMined)}</TableCell>
@@ -140,6 +182,9 @@ export function YearlyResultsDisplay({ result }: YearlyResultsDisplayProps) {
                             <TableCell className="text-right text-destructive">{formatCurrency(yearData.powerCost + yearData.poolFeeCost)}</TableCell>
                             <TableCell className={`text-right font-medium ${yearData.profit > 0 ? 'text-green-400' : 'text-destructive'}`}>
                                 {formatCurrency(yearData.profit)}
+                            </TableCell>
+                            <TableCell className={`text-right font-medium ${yearData.yoyGrowth > 0 ? 'text-green-400' : 'text-destructive'}`}>
+                                {formatPercent(yearData.yoyGrowth)}
                             </TableCell>
                         </TableRow>
                         ))}
