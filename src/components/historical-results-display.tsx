@@ -90,34 +90,48 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
   const handleExport = async () => {
     const reportElement = exportRef.current;
     if (!reportElement) return;
-    
+
     setExporting(true);
     
-    // Temporarily add a white background for PDF export
-    reportElement.classList.add('bg-white');
-
     try {
         const canvas = await html2canvas(reportElement, {
-            scale: 1.2, // Slightly reduced scale for performance
+            scale: 1.5,
+            backgroundColor: '#ffffff', // Explicitly set background to white
         });
         
-        reportElement.classList.remove('bg-white'); // Clean up class
+        const imgData = canvas.toDataURL('image/jpeg', 0.8);
         
-        const imgData = canvas.toDataURL('image/jpeg', 0.7); // Use JPEG with 70% quality
+        // A4 page dimensions in pixels at 96 DPI: 1123 x 794 (landscape)
+        const pdfWidth = 1123;
+        const pdfHeight = 794;
         
-        // Use landscape orientation for wider content
+        const canvasWidth = canvas.width;
+        const canvasHeight = canvas.height;
+        
+        // Calculate the aspect ratio to fit the image onto the PDF page
+        const ratio = canvasWidth / canvasHeight;
+        let imgWidth = pdfWidth;
+        let imgHeight = pdfWidth / ratio;
+        
+        if (imgHeight > pdfHeight) {
+            imgHeight = pdfHeight;
+            imgWidth = pdfHeight * ratio;
+        }
+        
+        // Center the image on the PDF page
+        const xOffset = (pdfWidth - imgWidth) / 2;
+        const yOffset = (pdfHeight - imgHeight) / 2;
+
         const pdf = new jsPDF({
             orientation: 'l', // landscape
             unit: 'px',
-            format: [canvas.width, canvas.height],
-            hotfixes: ['px_scaling'],
+            format: [pdfWidth, pdfHeight],
         });
         
-        pdf.addImage(imgData, 'JPEG', 0, 0, canvas.width, canvas.height);
+        pdf.addImage(imgData, 'JPEG', xOffset, yOffset, imgWidth, imgHeight);
         pdf.save(`Bednarik-Historical-Report-${new Date().toISOString().slice(0,10)}.pdf`);
 
     } catch(e: any) {
-        reportElement.classList.remove('bg-white'); // Ensure cleanup on error
         console.error("PDF Export error:", e);
         toast({
             variant: "destructive",
