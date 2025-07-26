@@ -41,7 +41,7 @@ async (input) => {
   const start = new Date(startDate);
   const end = new Date(endDate);
   
-  const timespanInDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+  const timespanInDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
 
   const baseUrl = 'https://api.blockchain.info/charts/';
   const timespan = `${timespanInDays}days`;
@@ -79,35 +79,29 @@ async (input) => {
       console.error(`Error fetching data for range ${startDate} - ${endDate}:`, e);
   }
 
+  const historicalDataMap = new Map<string, Partial<z.infer<typeof HistoricalDataSchema>>>();
 
-  const priceMap = new Map<string, number>();
   for (const point of priceValues) {
     if (typeof point?.x === 'number' && typeof point?.y === 'number') {
-        const date = new Date(point.x * 1000).toISOString().slice(0, 10);
-        priceMap.set(date, point.y);
+      const date = new Date(point.x * 1000).toISOString().slice(0, 10);
+      historicalDataMap.set(date, { date, price: point.y });
     }
   }
 
-  const difficultyMap = new Map<string, number>();
   for (const point of difficultyValues) {
     if (typeof point?.x === 'number' && typeof point?.y === 'number') {
-        const date = new Date(point.x * 1000).toISOString().slice(0, 10);
-        difficultyMap.set(date, point.y);
+      const date = new Date(point.x * 1000).toISOString().slice(0, 10);
+      const existingEntry = historicalDataMap.get(date);
+      if (existingEntry) {
+        existingEntry.difficulty = point.y;
+      }
     }
   }
-  
+
   const historicalData: FetchHistoricalDataOutput = [];
-  
-  for (const [dateStr, price] of priceMap.entries()) {
-    if (difficultyMap.has(dateStr)) {
-        const difficulty = difficultyMap.get(dateStr);
-        if (typeof price === 'number' && typeof difficulty === 'number') {
-           historicalData.push({
-              date: dateStr,
-              price: price,
-              difficulty: difficulty,
-            });
-        }
+  for (const entry of historicalDataMap.values()) {
+    if (entry.date && typeof entry.price === 'number' && typeof entry.difficulty === 'number') {
+      historicalData.push(entry as z.infer<typeof HistoricalDataSchema>);
     }
   }
   
