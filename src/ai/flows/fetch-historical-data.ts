@@ -41,46 +41,47 @@ async (input) => {
   const start = new Date(startDate);
   const end = new Date(endDate);
   
-  const allPriceValues: any[] = [];
-  const allDifficultyValues: any[] = [];
-  
+  const timespanInDays = Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+
   const baseUrl = 'https://api.blockchain.info/charts/';
-  const timespan = `365days`;
+  const timespan = `${timespanInDays}days`;
 
-  for (let year = start.getUTCFullYear(); year <= end.getUTCFullYear(); year++) {
-    const priceUrl = `${baseUrl}market-price?timespan=${timespan}&start=${year}-01-01&format=json`;
-    const difficultyUrl = `${baseUrl}difficulty?timespan=${timespan}&start=${year}-01-01&format=json`;
+  const priceUrl = `${baseUrl}market-price?timespan=${timespan}&start=${startDate}&format=json`;
+  const difficultyUrl = `${baseUrl}difficulty?timespan=${timespan}&start=${startDate}&format=json`;
+
+  let priceValues: any[] = [];
+  let difficultyValues: any[] = [];
     
-    try {
-        const [priceResponse, difficultyResponse] = await Promise.all([
-          fetch(priceUrl),
-          fetch(difficultyUrl),
-        ]);
+  try {
+      const [priceResponse, difficultyResponse] = await Promise.all([
+        fetch(priceUrl),
+        fetch(difficultyUrl),
+      ]);
 
-        if (priceResponse.ok) {
-            const priceData = await priceResponse.json();
-            if (priceData?.values) {
-                allPriceValues.push(...priceData.values);
-            }
-        } else {
-             console.warn(`Failed to fetch price data for year ${year}.`);
-        }
+      if (priceResponse.ok) {
+          const priceData = await priceResponse.json();
+          if (priceData?.values) {
+            priceValues = priceData.values;
+          }
+      } else {
+           console.warn(`Failed to fetch price data for range ${startDate} - ${endDate}.`);
+      }
 
-        if (difficultyResponse.ok) {
-             const difficultyData = await difficultyResponse.json();
-            if (difficultyData?.values) {
-                allDifficultyValues.push(...difficultyData.values);
-            }
-        } else {
-            console.warn(`Failed to fetch difficulty data for year ${year}.`);
-        }
-    } catch (e) {
-        console.error(`Error fetching data for year ${year}:`, e);
-    }
+      if (difficultyResponse.ok) {
+           const difficultyData = await difficultyResponse.json();
+          if (difficultyData?.values) {
+            difficultyValues = difficultyData.values;
+          }
+      } else {
+          console.warn(`Failed to fetch difficulty data for range ${startDate} - ${endDate}.`);
+      }
+  } catch (e) {
+      console.error(`Error fetching data for range ${startDate} - ${endDate}:`, e);
   }
 
+
   const priceMap = new Map<string, number>();
-  for (const point of allPriceValues) {
+  for (const point of priceValues) {
     if (typeof point?.x === 'number' && typeof point?.y === 'number') {
         const date = new Date(point.x * 1000).toISOString().slice(0, 10);
         priceMap.set(date, point.y);
@@ -88,7 +89,7 @@ async (input) => {
   }
 
   const difficultyMap = new Map<string, number>();
-  for (const point of allDifficultyValues) {
+  for (const point of difficultyValues) {
     if (typeof point?.x === 'number' && typeof point?.y === 'number') {
         const date = new Date(point.x * 1000).toISOString().slice(0, 10);
         difficultyMap.set(date, point.y);
@@ -98,9 +99,7 @@ async (input) => {
   const historicalData: FetchHistoricalDataOutput = [];
   
   for (const [dateStr, price] of priceMap.entries()) {
-    const currentDate = new Date(dateStr);
-    if (currentDate >= start && currentDate <= end) {
-      if (difficultyMap.has(dateStr)) {
+    if (difficultyMap.has(dateStr)) {
         const difficulty = difficultyMap.get(dateStr);
         if (typeof price === 'number' && typeof difficulty === 'number') {
            historicalData.push({
@@ -109,7 +108,6 @@ async (input) => {
               difficulty: difficulty,
             });
         }
-      }
     }
   }
   
