@@ -11,18 +11,6 @@ export const calculationSchema = z.object({
     from: z.date().optional(),
     to: z.date().optional(),
   }).optional(),
-  yearlyDateRange: z.object({
-    from: z.number().optional(),
-    to: z.number().optional(),
-  }).optional(),
-}).refine(data => {
-    if (data.yearlyDateRange?.from && data.yearlyDateRange?.to && data.yearlyDateRange.from > data.yearlyDateRange.to) {
-        return false;
-    }
-    return true;
-}, {
-    message: "Start year cannot be after end year.",
-    path: ["yearlyDateRange"],
 });
 
 export type CalculationFormInput = z.infer<typeof calculationSchema>;
