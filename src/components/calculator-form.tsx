@@ -39,9 +39,9 @@ export function CalculatorForm({ onSubmit, onReset, loading }: CalculatorFormPro
   const form = useForm<CalculationFormInput>({
     resolver: zodResolver(calculationSchema),
     defaultValues: {
-      hashRate: 390,
-      hashRateUnit: 'GH/s',
-      powerConsumption: 7215,
+      hashRate: 110,
+      hashRateUnit: 'TH/s',
+      powerConsumption: 3250,
       powerCost: 0.05,
       poolFee: 0,
       hardwareCost: 0,
