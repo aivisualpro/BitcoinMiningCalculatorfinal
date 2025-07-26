@@ -11,7 +11,7 @@
 
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
-import { addDays, differenceInDays, formatISO } from "date-fns";
+import { addDays, differenceInDays, formatISO, getUnixTime, startOfDay } from "date-fns";
 
 
 const FetchHistoricalDataInputSchema = z.object({
@@ -61,13 +61,16 @@ async function getHistoricalDifficulty(startDate: string, endDate: string): Prom
     return difficultyMap;
 }
 
-
 async function getHistoricalPrice(startDate: string, endDate: string): Promise<Map<string, number>> {
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const days = differenceInDays(end, start);
+    const start = startOfDay(new Date(startDate));
+    const end = startOfDay(new Date(endDate));
+
+    // CoinGecko API requires timestamps in seconds
+    const fromTimestamp = getUnixTime(start);
+    // Add one day to the end date to include it in the range
+    const toTimestamp = getUnixTime(addDays(end, 1));
     
-    const url = `https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=${days}&interval=daily`;
+    const url = `https://api.coingecko.com/api/v3/coins/bitcoin/market_chart/range?vs_currency=usd&from=${fromTimestamp}&to=${toTimestamp}`;
     
     const response = await fetch(url);
     if (!response.ok) {
@@ -75,19 +78,37 @@ async function getHistoricalPrice(startDate: string, endDate: string): Promise<M
         throw new Error(`Failed to fetch historical price data from CoinGecko: ${errorText}`);
     }
     const priceData = await response.json();
-
     const priceMap = new Map<string, number>();
 
     if (!priceData.prices) {
         throw new Error('Invalid data format from CoinGecko API.');
     }
+    
+    // The market_chart/range endpoint returns daily data, but the timestamp can be inconsistent.
+    // We group by date and take the max price for that day.
+    const dailyHighs = new Map<string, number>();
 
     priceData.prices.forEach((pricePoint: [number, number]) => {
         const date = new Date(pricePoint[0]);
         const dateString = formatISO(date, { representation: 'date' });
-        // Using high price for the day
-        priceMap.set(dateString, pricePoint[1]);
+        const price = pricePoint[1];
+
+        const existingHigh = dailyHighs.get(dateString) || 0;
+        if (price > existingHigh) {
+            dailyHighs.set(dateString, price);
+        }
     });
+
+    // Now populate the price map for the entire date range
+    let currentDate = start;
+    while (currentDate <= end) {
+        const dateString = formatISO(currentDate, { representation: 'date' });
+        const price = dailyHighs.get(dateString);
+        if (price !== undefined) {
+             priceMap.set(dateString, price);
+        }
+        currentDate = addDays(currentDate, 1);
+    }
 
     return priceMap;
 }
@@ -104,39 +125,18 @@ const fetchHistoricalDataFlow = ai.defineFlow(
     outputSchema: FetchHistoricalDataOutputSchema,
   },
   async ({ startDate, endDate }) => {
-    // To get the high price, we need to use a different endpoint that provides OHLC data.
-    // The market_chart endpoint doesn't seem to provide high/low prices directly.
-    // Let's adjust to fetch daily data and extract the high.
-    const start = new Date(startDate);
-    const end = new Date(endDate);
-    const days = differenceInDays(end, start);
-    const url = `https://api.coingecko.com/api/v3/coins/bitcoin/ohlc?vs_currency=usd&days=${days > 0 ? days : 1}`;
-
-    const [difficultyMap, priceResponse] = await Promise.all([
-        getHistoricalDifficulty(startDate, endDate),
-        fetch(url)
-    ]);
     
-    if (!priceResponse.ok) {
-        const errorText = await priceResponse.text();
-        throw new Error(`Failed to fetch historical OHLC price data from CoinGecko: ${errorText}`);
-    }
-
-    const priceData = await priceResponse.json();
-    const priceMap = new Map<string, number>();
-
-    if (Array.isArray(priceData)) {
-        priceData.forEach((ohlc: [number, number, number, number, number]) => {
-            const date = new Date(ohlc[0]);
-            const dateString = formatISO(date, { representation: 'date' });
-            const highPrice = ohlc[2]; // [time, open, high, low, close]
-            priceMap.set(dateString, highPrice);
-        });
-    }
+    const [difficultyMap, priceMap] = await Promise.all([
+        getHistoricalDifficulty(startDate, endDate),
+        getHistoricalPrice(startDate, endDate)
+    ]);
 
     const combinedData: FetchHistoricalDataOutput = [];
     let currentDate = new Date(startDate);
     const lastDate = new Date(endDate);
+
+    let lastKnownPrice = 0;
+    let lastKnownDifficulty = 0;
     
     while(currentDate <= lastDate) {
         const dateString = currentDate.toISOString().slice(0, 10);
@@ -144,18 +144,21 @@ const fetchHistoricalDataFlow = ai.defineFlow(
         const price = priceMap.get(dateString);
         const difficulty = difficultyMap.get(dateString);
 
-        if(price !== undefined && difficulty !== undefined) {
+        if (price !== undefined) lastKnownPrice = price;
+        if (difficulty !== undefined) lastKnownDifficulty = difficulty;
+
+        // Ensure we only add data if we have both a price and difficulty
+        if(lastKnownPrice > 0 && lastKnownDifficulty > 0) {
              combinedData.push({
                 date: dateString,
-                price: price,
-                difficulty: difficulty
+                price: lastKnownPrice,
+                difficulty: lastKnownDifficulty
             });
         }
        
         currentDate = addDays(currentDate, 1);
     }
     
-    // Sort by date ascending to ensure chronological order
     combinedData.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     
     return combinedData;

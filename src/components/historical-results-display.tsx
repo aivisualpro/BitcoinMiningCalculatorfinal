@@ -287,7 +287,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                         <TableHeader>
                             <TableRow>
                                 <TableHead className="px-2 py-2 text-[10px] whitespace-nowrap">Date</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">BTC Price</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">BTC Price (high)</TableHead>
                                 <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Difficulty</TableHead>
                                 <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Block Reward</TableHead>
                                 <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">BTC Mined</TableHead>
