@@ -58,11 +58,14 @@ const formatNumber = (value: number) => {
 }
 
 const formatDate = (dateString: string) => {
-    return new Date(dateString).toISOString().slice(0, 10);
+    const date = new Date(dateString);
+    date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
+    return date.toISOString().slice(0, 10);
 }
 
 const getBlockReward = (dateString: string): number => {
   const d = new Date(dateString);
+  d.setMinutes(d.getMinutes() + d.getTimezoneOffset());
   if (d < new Date("2012-11-28T00:00:00Z")) return 50.0;
   if (d < new Date("2016-07-09T00:00:00Z")) return 25.0;
   if (d < new Date("2020-05-11T00:00:00Z")) return 12.5;
@@ -93,14 +96,12 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
 
     setExporting(true);
 
-    // Clone the report element to create a print-friendly version
     const clonedReport = reportElement.cloneNode(true) as HTMLElement;
 
-    // Apply styles for light mode PDF
     clonedReport.style.position = 'absolute';
     clonedReport.style.left = '-9999px';
     clonedReport.style.top = 'auto';
-    clonedReport.style.width = '1024px'; // A reasonable width for rendering
+    clonedReport.style.width = '1024px'; 
     clonedReport.style.backgroundColor = 'white';
     
     clonedReport.querySelectorAll('[class*="bg-card"]').forEach((el) => {
@@ -115,18 +116,14 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
     clonedReport.querySelectorAll('[class*="text-muted-foreground"]').forEach(el => (el as HTMLElement).style.color = '#6b7280');
     clonedReport.querySelectorAll('[class*="border-t"]').forEach(el => (el as HTMLElement).style.borderColor = '#e5e7eb');
     
-    // Make sure all table text is black, except for colored profit/loss
     clonedReport.querySelectorAll('td, th').forEach(el => {
       const cell = el as HTMLElement;
-      // Only set color if it's not explicitly green or red
       if (!cell.classList.contains('text-green-400') && !cell.classList.contains('text-destructive')) {
          cell.style.color = '#000000';
       }
     })
 
-
     document.body.appendChild(clonedReport);
-
 
     const chartElement = clonedReport.querySelector<HTMLElement>('#pdf-chart-summary');
     const tableElement = clonedReport.querySelector<HTMLElement>('#pdf-table-card');
@@ -151,7 +148,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
 
         const canvas = await html2canvas(chartElement, {
             scale: 2, 
-            backgroundColor: '#ffffff', // Ensure canvas background is white
+            backgroundColor: '#ffffff',
         });
         
         const imgData = canvas.toDataURL('image/png');
@@ -160,9 +157,8 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
         
         pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
 
-        // A4 page height is roughly 632px in the 'px' unit of jsPDF
         let tableY = imgHeight + 20; 
-        if (tableY > pdf.internal.pageSize.getHeight() - 20) { // Check with margin
+        if (tableY > pdf.internal.pageSize.getHeight() - 20) { 
             pdf.addPage();
             tableY = 10;
         }
@@ -199,9 +195,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                 {exporting ? 'Exporting...' : 'Export to PDF'}
             </Button>
         </div>
-        {/* Wrapper for PDF export content */}
         <div ref={reportRef} className="space-y-8 rounded-lg">
-            {/* Section for Chart and Summary */}
             <div id="pdf-chart-summary" className="p-4 space-y-8 bg-card">
                  <Card>
                     <CardHeader>
@@ -275,7 +269,6 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                 </Card>
             </div>
            
-            {/* Section for Table */}
             <Card id="pdf-table-card">
                 <CardHeader>
                     <CardTitle>Daily Breakdown ({totals.days} days)</CardTitle>
@@ -329,5 +322,3 @@ function StatBox({ label, value, className, isLarge = false }: { label: string; 
       </div>
     );
 }
-
-    

@@ -3,7 +3,7 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'Bednarik - Bitcoin Mining Calculator',
+  title: 'Bitcoin Mining Calculator',
   description: 'Historical Bitcoin mining profitability calculator',
 };
 

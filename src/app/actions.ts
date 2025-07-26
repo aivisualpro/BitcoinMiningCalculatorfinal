@@ -4,7 +4,7 @@
 import { fetchCurrentData } from "@/ai/flows/fetch-current-data";
 import { fetchHistoricalData } from "@/ai/flows/fetch-historical-data";
 import type { CalculationFormInput, CalculationResult, DailyResult, RealtimeCalculationResult, YearlyCalculationResult, YearlyResult } from "@/lib/types";
-import { format, isToday } from "date-fns";
+import { format } from "date-fns";
 
 function getBlockReward(date: Date): number {
   const d = new Date(date);
@@ -91,34 +91,33 @@ export async function calculateHistoricalProfitability(
     });
     
     const today = new Date();
-    today.setHours(0,0,0,0);
+    today.setUTCHours(0,0,0,0);
     const rangeEnd = new Date(dateRange.to);
-    rangeEnd.setHours(0,0,0,0);
+    
+    const rangeEndUTC = new Date(Date.UTC(rangeEnd.getFullYear(), rangeEnd.getMonth(), rangeEnd.getDate()));
 
-    // If the date range includes today, fetch live data for today to ensure consistency
-    if (rangeEnd >= today) {
+    if (rangeEndUTC >= today) {
         const currentData = await fetchCurrentData();
         const todayStr = format(new Date(), 'yyyy-MM-dd');
         
-        // Replace today's simulated data with live data if it exists
         const todayIndex = historicalData.findIndex(d => d.date === todayStr);
 
+        const liveDataPoint = {
+            date: todayStr,
+            price: currentData.price,
+            difficulty: currentData.difficulty
+        };
+
         if (todayIndex !== -1) {
-             historicalData[todayIndex] = {
-                date: todayStr,
-                price: currentData.price,
-                difficulty: currentData.difficulty
-            };
+             historicalData[todayIndex] = liveDataPoint;
         } else {
-            // If today is not in the range for some reason, add it.
-            historicalData.push({
-                date: todayStr,
-                price: currentData.price,
-                difficulty: currentData.difficulty
-            });
+            // This case might happen if the range ends today but doesn't include it in the initial generation.
+            // Ensure we only add it if it's supposed to be there.
+            if (rangeEndUTC.toISOString().slice(0,10) === todayStr && !historicalData.find(d => d.date === todayStr)) {
+               historicalData.push(liveDataPoint);
+            }
         }
        
-        // Sort just in case
         historicalData.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     }
 
@@ -136,7 +135,6 @@ export async function calculateHistoricalProfitability(
     
     const dailyResults: DailyResult[] = historicalData.map(data => {
       const date = new Date(data.date);
-      // Add timezone offset to avoid date being off by one
       date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
 
       const blockReward = getBlockReward(date);
