@@ -32,14 +32,14 @@ function generateHistoricalData(startDate: string, endDate: string): FetchHistor
     const data: FetchHistoricalDataOutput = [];
     let currentDate = new Date(startDate);
     const lastDate = new Date(endDate);
-    
+
     // Start with some base values
     let price = 5000;
-    let difficulty = 1000000000000;
+    let difficulty = 1_000_000_000_000;
 
     while (currentDate <= lastDate) {
         // Simulate some random fluctuations
-        price = price * (1 + (Math.random() - 0.49) * 0.1); 
+        price = price * (1 + (Math.random() - 0.49) * 0.1);
         difficulty = difficulty * (1 + (Math.random() - 0.48) * 0.05);
 
         data.push({
@@ -69,14 +69,6 @@ async (input) => {
 }
 );
 
-const fetchHistoricalDataPrompt = ai.definePrompt({
-  name: 'fetchHistoricalDataPrompt',
-  tools: [getHistoricalData],
-  input: {schema: FetchHistoricalDataInputSchema},
-  output: {schema: FetchHistoricalDataOutputSchema},
-  prompt: `Use the getHistoricalData tool to generate placeholder historical Bitcoin price and mining difficulty data for the date range between {{startDate}} and {{endDate}}.`,
-});
-
 const fetchHistoricalDataFlow = ai.defineFlow(
   {
     name: 'fetchHistoricalDataFlow',
@@ -84,7 +76,9 @@ const fetchHistoricalDataFlow = ai.defineFlow(
     outputSchema: FetchHistoricalDataOutputSchema,
   },
   async input => {
-    const {output} = await fetchHistoricalDataPrompt(input);
-    return output!;
+    // Directly call the tool to generate data.
+    // The prompt is no longer necessary as we are not using an LLM to decide.
+    const historicalData = await getHistoricalData(input);
+    return historicalData;
   }
 );
