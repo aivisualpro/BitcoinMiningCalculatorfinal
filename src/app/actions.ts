@@ -84,47 +84,33 @@ export async function calculateHistoricalProfitability(
 
     const startDateStr = format(dateRange.from, 'yyyy-MM-dd');
     const endDateStr = format(dateRange.to, 'yyyy-MM-dd');
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
 
-    let historicalData = await fetchHistoricalData({
-      startDate: startDateStr,
-      endDate: endDateStr,
-    });
+    // Fetch both historical (simulated) and current (live) data in parallel
+    const [historicalDataResponse, currentData] = await Promise.all([
+      fetchHistoricalData({ startDate: startDateStr, endDate: endDateStr }),
+      fetchCurrentData()
+    ]);
+
+    if (!historicalDataResponse || historicalDataResponse.length === 0) {
+      return { error: "Could not fetch historical data for the selected range. Please try a different range." };
+    }
+
+    // Use a Map for efficient data replacement
+    const dataMap = new Map(historicalDataResponse.map(d => [d.date, d]));
     
-    const today = new Date();
-    today.setUTCHours(0,0,0,0);
-    const rangeEnd = new Date(dateRange.to);
-    
-    const rangeEndUTC = new Date(Date.UTC(rangeEnd.getFullYear(), rangeEnd.getMonth(), rangeEnd.getDate()));
-
-    if (rangeEndUTC >= today) {
-        const currentData = await fetchCurrentData();
-        const todayStr = format(new Date(), 'yyyy-MM-dd');
-        
-        const todayIndex = historicalData.findIndex(d => d.date === todayStr);
-
-        const liveDataPoint = {
+    // Always replace today's data with live data if it exists in the range
+    if (dataMap.has(todayStr)) {
+        dataMap.set(todayStr, {
             date: todayStr,
             price: currentData.price,
             difficulty: currentData.difficulty
-        };
-
-        if (todayIndex !== -1) {
-             historicalData[todayIndex] = liveDataPoint;
-        } else {
-            // This case might happen if the range ends today but doesn't include it in the initial generation.
-            // Ensure we only add it if it's supposed to be there.
-            if (rangeEndUTC.toISOString().slice(0,10) === todayStr && !historicalData.find(d => d.date === todayStr)) {
-               historicalData.push(liveDataPoint);
-            }
-        }
-       
-        historicalData.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+        });
     }
 
+    const finalData = Array.from(dataMap.values());
+    finalData.sort((a,b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-    if (!historicalData || historicalData.length === 0) {
-      return { error: "Could not fetch historical data for the selected range. Please try a different range." };
-    }
 
     const hashRateTh = convertHashRateToTh(hashRate, hashRateUnit);
 
@@ -133,7 +119,7 @@ export async function calculateHistoricalProfitability(
     let totalPowerCost = 0;
     let totalPoolFeeCost = 0;
     
-    const dailyResults: DailyResult[] = historicalData.map(data => {
+    const dailyResults: DailyResult[] = finalData.map(data => {
       const date = new Date(data.date);
       date.setMinutes(date.getMinutes() + date.getTimezoneOffset());
 
