@@ -104,7 +104,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
         });
 
         pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
-        pdf.save(`TimeMine-Historical-Report-${new Date().toISOString().slice(0,10)}.pdf`);
+        pdf.save(`Bednarik-Historical-Report-${new Date().toISOString().slice(0,10)}.pdf`);
     } catch(e: any) {
         console.error("PDF Export error:", e);
         toast({
@@ -208,27 +208,27 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                     <Table className="text-xs">
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="px-2 py-2">Date</TableHead>
-                                <TableHead className="text-right px-2 py-2">Price</TableHead>
-                                <TableHead className="text-right px-2 py-2">Difficulty</TableHead>
-                                <TableHead className="text-right px-2 py-2">Block Reward</TableHead>
-                                <TableHead className="text-right px-2 py-2">BTC Mined</TableHead>
-                                <TableHead className="text-right px-2 py-2">Revenue</TableHead>
-                                <TableHead className="text-right px-2 py-2">Costs</TableHead>
-                                <TableHead className="text-right px-2 py-2">Profit</TableHead>
+                                <TableHead className="px-2 py-2 text-[11px]">Date</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px]">Price</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px]">Difficulty</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px]">Block Reward</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px]">BTC Mined</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px]">Revenue</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px]">Costs</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px]">Profit</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {[...dailyResults].reverse().map((day) => (
                             <TableRow key={day.date}>
-                                <TableCell className="px-2 py-2">{formatDate(day.date)}</TableCell>
-                                <TableCell className="text-right px-2 py-2">{formatCurrency(day.price)}</TableCell>
-                                <TableCell className="text-right px-2 py-2">{formatNumber(day.difficulty)}</TableCell>
-                                <TableCell className="text-right px-2 py-2">{getBlockReward(day.date)}</TableCell>
-                                <TableCell className="text-right px-2 py-2">{formatBtc(day.btcMined)}</TableCell>
-                                <TableCell className="text-right px-2 py-2">{formatCurrency(day.revenue)}</TableCell>
-                                <TableCell className="text-right text-destructive px-2 py-2">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
-                                <TableCell className={`text-right font-medium px-2 py-2 ${day.profit > 0 ? 'text-green-400' : 'text-destructive'}`}>
+                                <TableCell className="px-2 py-2 text-[11px]">{formatDate(day.date)}</TableCell>
+                                <TableCell className="text-right px-2 py-2 text-[11px]">{formatCurrency(day.price)}</TableCell>
+                                <TableCell className="text-right px-2 py-2 text-[11px]">{formatNumber(day.difficulty)}</TableCell>
+                                <TableCell className="text-right px-2 py-2 text-[11px]">{getBlockReward(day.date)}</TableCell>
+                                <TableCell className="text-right px-2 py-2 text-[11px]">{formatBtc(day.btcMined)}</TableCell>
+                                <TableCell className="text-right px-2 py-2 text-[11px]">{formatCurrency(day.revenue)}</TableCell>
+                                <TableCell className="text-right text-destructive px-2 py-2 text-[11px]">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
+                                <TableCell className={`text-right font-medium px-2 py-2 text-[11px] ${day.profit > 0 ? 'text-green-400' : 'text-destructive'}`}>
                                     {formatCurrency(day.profit)}
                                 </TableCell>
                             </TableRow>
