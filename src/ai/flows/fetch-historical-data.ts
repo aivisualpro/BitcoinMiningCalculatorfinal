@@ -73,7 +73,7 @@ async function getHistoricalPrice(startDate: string, endDate: string): Promise<M
     
     const url = `https://api.coingecko.com/api/v3/coins/bitcoin/market_chart/range?vs_currency=usd&from=${fromTimestamp}&to=${toTimestamp}`;
     
-    const response = await fetch(url);
+    const response = await fetch(url, { cache: 'force-cache' });
     if (!response.ok) {
         const errorText = await response.text();
         throw new Error(`Failed to fetch historical price data from CoinGecko: ${errorText}`);
@@ -140,6 +140,7 @@ const fetchHistoricalDataFlow = ai.defineFlow(
     let lastKnownDifficulty = 0;
     
     while(currentDate <= lastDate) {
+        currentDate.setMinutes(currentDate.getMinutes() + currentDate.getTimezoneOffset());
         const dateString = formatISO(currentDate, { representation: 'date' });
         
         const price = priceMap.get(dateString);
