@@ -91,8 +91,49 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
     const reportElement = reportRef.current;
     if (!reportElement) return;
 
-    const chartElement = reportElement.querySelector<HTMLElement>('#pdf-chart-summary');
-    const tableElement = reportElement.querySelector<HTMLElement>('#pdf-table');
+    setExporting(true);
+
+    // Clone the report element to create a print-friendly version
+    const clonedReport = reportElement.cloneNode(true) as HTMLElement;
+
+    // Apply styles for light mode PDF
+    clonedReport.style.position = 'absolute';
+    clonedReport.style.left = '-9999px';
+    clonedReport.style.top = 'auto';
+    clonedReport.style.width = '1024px'; // A reasonable width for rendering
+    clonedReport.style.backgroundColor = 'white';
+    clonedReport.style.color = 'black';
+    
+    // Force child card elements to have a visible background and foreground for export
+    clonedReport.querySelectorAll('.bg-card').forEach((el) => {
+      const element = el as HTMLElement;
+      element.style.backgroundColor = '#ffffff';
+      element.style.color = '#000000';
+      element.style.boxShadow = 'none';
+      element.style.border = '1px solid #e5e7eb';
+    });
+
+    clonedReport.querySelectorAll('.text-muted-foreground').forEach((el) => {
+       (el as HTMLElement).style.color = '#6b7280';
+    });
+     clonedReport.querySelectorAll('.text-destructive').forEach((el) => {
+       (el as HTMLElement).style.color = '#ef4444';
+    });
+    clonedReport.querySelectorAll('.text-green-400').forEach((el) => {
+       (el as HTMLElement).style.color = '#4ade80';
+    });
+     clonedReport.querySelectorAll('.text-yellow-500').forEach((el) => {
+       (el as HTMLElement).style.color = '#eab308';
+    });
+     clonedReport.querySelectorAll('.border-t').forEach((el) => {
+       (el as HTMLElement).style.borderColor = '#e5e7eb';
+    });
+
+    document.body.appendChild(clonedReport);
+
+
+    const chartElement = clonedReport.querySelector<HTMLElement>('#pdf-chart-summary');
+    const tableElement = clonedReport.querySelector<HTMLElement>('#pdf-table');
 
     if (!chartElement || !tableElement) {
         toast({
@@ -100,10 +141,10 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
             title: "Export Failed",
             description: "Could not find the required elements to generate the PDF.",
         });
+        document.body.removeChild(clonedReport);
+        setExporting(false);
         return;
     }
-
-    setExporting(true);
     
     try {
         const pdf = new jsPDF({
@@ -113,8 +154,8 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
         });
 
         const canvas = await html2canvas(chartElement, {
-            scale: 2, // Higher scale for better quality chart/summary
-            backgroundColor: '#ffffff',
+            scale: 2, 
+            backgroundColor: '#ffffff', // Ensure canvas background is white
         });
         
         const imgData = canvas.toDataURL('image/png');
@@ -124,9 +165,8 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
         pdf.addImage(imgData, 'PNG', 10, 10, imgWidth, imgHeight);
 
         // A4 page height is roughly 632px in the 'px' unit of jsPDF
-        // Add table below the image, check if we need a new page
         let tableY = imgHeight + 20; 
-        if (tableY > pdf.internal.pageSize.getHeight()) {
+        if (tableY > pdf.internal.pageSize.getHeight() - 20) { // Check with margin
             pdf.addPage();
             tableY = 10;
         }
@@ -149,6 +189,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
             description: e.message || "An unexpected error occurred while generating the PDF.",
         });
     } finally {
+        document.body.removeChild(clonedReport);
         setExporting(false);
     }
   }
@@ -166,10 +207,10 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
         <div ref={reportRef} className="space-y-8 rounded-lg">
             {/* Section for Chart and Summary */}
             <div id="pdf-chart-summary" className="p-4 space-y-8 bg-card">
-                 <Card>
+                 <Card className="bg-card">
                     <CardHeader>
                         <CardTitle>Profitability Chart</CardTitle>
-                        <CardDescription>Daily profit over the selected period.</CardDescription>
+                        <CardDescription className="text-muted-foreground">Daily profit over the selected period.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <ChartContainer config={chartConfig} className="h-64 w-full">
@@ -217,7 +258,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                         </ChartContainer>
                     </CardContent>
                 </Card>
-                <Card>
+                <Card className="bg-card">
                     <CardHeader>
                         <CardTitle>Summary ({totals.days} days)</CardTitle>
                     </CardHeader>
@@ -239,10 +280,10 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
             </div>
            
             {/* Section for Table */}
-            <Card id="pdf-table-card">
+            <Card id="pdf-table-card" className="bg-card">
                 <CardHeader>
                     <CardTitle>Daily Breakdown ({totals.days} days)</CardTitle>
-                    <CardDescription>
+                    <CardDescription className="text-muted-foreground">
                         Detailed daily profit and loss data for the selected period.
                     </CardDescription>
                 </CardHeader>
@@ -292,5 +333,7 @@ function StatBox({ label, value, className, isLarge = false }: { label: string; 
       </div>
     );
 }
+
+    
 
     
