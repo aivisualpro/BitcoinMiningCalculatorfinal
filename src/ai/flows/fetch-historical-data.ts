@@ -35,8 +35,6 @@ async function getHistoricalDifficulty(startDate: string, endDate: string): Prom
     const difficultyData = await response.json();
     const difficultyMap = new Map<string, number>();
 
-    // This API returns data points that might not be daily. We need to fill in the gaps.
-    // Let's create a map of date to difficulty
     const sortedData = difficultyData.values.sort((a: any, b: any) => a.x - b.x);
     
     let currentDate = new Date(startDate);
@@ -46,12 +44,13 @@ async function getHistoricalDifficulty(startDate: string, endDate: string): Prom
     while (currentDate <= lastDate) {
         const dateString = currentDate.toISOString().slice(0, 10);
         
-        // Find the most recent difficulty for the current date
         while(dataIndex + 1 < sortedData.length && new Date(sortedData[dataIndex + 1].x * 1000) <= currentDate) {
             dataIndex++;
         }
         
-        difficultyMap.set(dateString, sortedData[dataIndex].y);
+        if(sortedData[dataIndex]) {
+            difficultyMap.set(dateString, sortedData[dataIndex].y);
+        }
         
         currentDate.setDate(currentDate.getDate() + 1);
     }
@@ -69,15 +68,24 @@ async function getHistoricalPrice(startDate: string, endDate: string): Promise<M
     const priceData = await response.json();
     const priceMap = new Map<string, number>();
 
-    // The API returns daily prices, so we can just populate the map directly
-    const startTimestamp = new Date(startDate).getTime() / 1000;
-    const endTimestamp = new Date(endDate).getTime() / 1000;
+    const sortedData = priceData.values.sort((a: any, b: any) => a.x - b.x);
+    
+    let currentDate = new Date(startDate);
+    const lastDate = new Date(endDate);
+    let dataIndex = 0;
 
-    for (const point of priceData.values) {
-        if (point.x >= startTimestamp && point.x <= endTimestamp) {
-            const dateString = new Date(point.x * 1000).toISOString().slice(0, 10);
-            priceMap.set(dateString, point.y);
+    while (currentDate <= lastDate) {
+        const dateString = currentDate.toISOString().slice(0, 10);
+        
+        while(dataIndex + 1 < sortedData.length && new Date(sortedData[dataIndex + 1].x * 1000) <= currentDate) {
+            dataIndex++;
         }
+        
+        if (sortedData[dataIndex]) {
+             priceMap.set(dateString, sortedData[dataIndex].y);
+        }
+       
+        currentDate.setDate(currentDate.getDate() + 1);
     }
     return priceMap;
 }
@@ -93,7 +101,6 @@ const fetchHistoricalDataFlow = ai.defineFlow(
     outputSchema: FetchHistoricalDataOutputSchema,
   },
   async ({ startDate, endDate }) => {
-    // We fetch both datasets and then merge them.
     const [difficultyMap, priceMap] = await Promise.all([
         getHistoricalDifficulty(startDate, endDate),
         getHistoricalPrice(startDate, endDate)
@@ -108,7 +115,6 @@ const fetchHistoricalDataFlow = ai.defineFlow(
         const price = priceMap.get(dateString);
         const difficulty = difficultyMap.get(dateString);
 
-        // We need both price and difficulty to have a valid data point
         if(price !== undefined && difficulty !== undefined) {
              combinedData.push({
                 date: dateString,
