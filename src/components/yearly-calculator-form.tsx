@@ -31,8 +31,8 @@ interface YearlyCalculatorFormProps {
 }
 
 export function YearlyCalculatorForm({ onSubmit, onReset, loading }: YearlyCalculatorFormProps) {
-  const currentYear = new Date().getFullYear();
-  const years = Array.from({ length: currentYear - 2009 + 1 }, (_, i) => 2009 + i);
+  const lastCompletedYear = new Date().getFullYear() - 1;
+  const years = Array.from({ length: lastCompletedYear - 2010 + 1 }, (_, i) => 2010 + i);
 
   const form = useForm<CalculationFormInput>({
     resolver: zodResolver(calculationSchema),
@@ -44,8 +44,8 @@ export function YearlyCalculatorForm({ onSubmit, onReset, loading }: YearlyCalcu
       poolFee: 0,
       hardwareCost: 1500,
       yearlyDateRange: {
-        from: currentYear - 1,
-        to: currentYear,
+        from: lastCompletedYear - 1,
+        to: lastCompletedYear,
       }
     },
   });
