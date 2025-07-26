@@ -57,7 +57,6 @@ const formatNumber = (value: number) => {
 }
 
 const formatDate = (dateString: string) => {
-    // Already in YYYY-MM-DD
     return dateString;
 }
 
@@ -200,36 +199,36 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
             </Card>
             <Card>
                 <CardHeader>
-                    <CardTitle>Daily Breakdown</CardTitle>
+                    <CardTitle>Daily Breakdown ({totals.days} days)</CardTitle>
                     <CardDescription>
                         Detailed daily profit and loss data for the selected period.
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Table>
+                    <Table className="text-xs">
                         <TableHeader>
                             <TableRow>
-                                <TableHead>Date</TableHead>
-                                <TableHead className="text-right">Price</TableHead>
-                                <TableHead className="text-right">Difficulty</TableHead>
-                                <TableHead className="text-right">Block Reward</TableHead>
-                                <TableHead className="text-right">BTC Mined</TableHead>
-                                <TableHead className="text-right">Revenue</TableHead>
-                                <TableHead className="text-right">Costs</TableHead>
-                                <TableHead className="text-right">Profit</TableHead>
+                                <TableHead className="px-2 py-2">Date</TableHead>
+                                <TableHead className="text-right px-2 py-2">Price</TableHead>
+                                <TableHead className="text-right px-2 py-2">Difficulty</TableHead>
+                                <TableHead className="text-right px-2 py-2">Block Reward</TableHead>
+                                <TableHead className="text-right px-2 py-2">BTC Mined</TableHead>
+                                <TableHead className="text-right px-2 py-2">Revenue</TableHead>
+                                <TableHead className="text-right px-2 py-2">Costs</TableHead>
+                                <TableHead className="text-right px-2 py-2">Profit</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {[...dailyResults].reverse().map((day) => (
                             <TableRow key={day.date}>
-                                <TableCell>{formatDate(day.date)}</TableCell>
-                                <TableCell className="text-right">{formatCurrency(day.price)}</TableCell>
-                                <TableCell className="text-right">{formatNumber(day.difficulty)}</TableCell>
-                                <TableCell className="text-right">{getBlockReward(day.date)}</TableCell>
-                                <TableCell className="text-right">{formatBtc(day.btcMined)}</TableCell>
-                                <TableCell className="text-right">{formatCurrency(day.revenue)}</TableCell>
-                                <TableCell className="text-right text-destructive">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
-                                <TableCell className={`text-right font-medium ${day.profit > 0 ? 'text-green-400' : 'text-destructive'}`}>
+                                <TableCell className="px-2 py-2">{formatDate(day.date)}</TableCell>
+                                <TableCell className="text-right px-2 py-2">{formatCurrency(day.price)}</TableCell>
+                                <TableCell className="text-right px-2 py-2">{formatNumber(day.difficulty)}</TableCell>
+                                <TableCell className="text-right px-2 py-2">{getBlockReward(day.date)}</TableCell>
+                                <TableCell className="text-right px-2 py-2">{formatBtc(day.btcMined)}</TableCell>
+                                <TableCell className="text-right px-2 py-2">{formatCurrency(day.revenue)}</TableCell>
+                                <TableCell className="text-right text-destructive px-2 py-2">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
+                                <TableCell className={`text-right font-medium px-2 py-2 ${day.profit > 0 ? 'text-green-400' : 'text-destructive'}`}>
                                     {formatCurrency(day.profit)}
                                 </TableCell>
                             </TableRow>
