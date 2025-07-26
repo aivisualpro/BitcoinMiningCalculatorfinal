@@ -68,12 +68,6 @@ export function HistoricalCalculatorForm({ onSubmit, onReset, loading }: Histori
     onReset();
   }
 
-  const setDateRange = (years: number | null) => {
-    const to = new Date();
-    const from = years ? subYears(to, years) : new Date('2010-01-01');
-    form.setValue('dateRange', { from, to });
-  };
-
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)}>
@@ -128,60 +122,90 @@ export function HistoricalCalculatorForm({ onSubmit, onReset, loading }: Histori
                 </FormItem>
               )}
             />
-             <FormField
-                control={form.control}
-                name="dateRange"
-                render={({ field }) => (
-                <FormItem className="flex flex-col">
-                    <FormLabel>Date range</FormLabel>
-                    <div className="grid grid-cols-4 gap-2">
-                        <Button type="button" variant="outline" size="sm" onClick={() => setDateRange(1)}>1Y</Button>
-                        <Button type="button" variant="outline" size="sm" onClick={() => setDateRange(3)}>3Y</Button>
-                        <Button type="button" variant="outline" size="sm" onClick={() => setDateRange(5)}>5Y</Button>
-                        <Button type="button" variant="outline" size="sm" onClick={() => setDateRange(null)}>Max</Button>
-                    </div>
-                    <Popover>
-                    <PopoverTrigger asChild>
-                        <FormControl>
-                        <Button
-                            id="date"
-                            variant={"outline"}
-                            className={cn(
-                            "w-full justify-start text-left font-normal",
-                            !field.value?.from && "text-muted-foreground"
-                            )}
-                        >
-                            <CalendarIcon className="mr-2 h-4 w-4" />
-                            {field.value?.from ? (
-                            field.value.to ? (
-                                <>
-                                {format(field.value.from, "LLL dd, y")} -{" "}
-                                {format(field.value.to, "LLL dd, y")}
-                                </>
-                            ) : (
-                                format(field.value.from, "LLL dd, y")
-                            )
-                            ) : (
-                            <span>Pick a date</span>
-                            )}
-                        </Button>
-                        </FormControl>
-                    </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                        initialFocus
-                        mode="range"
-                        defaultMonth={field.value?.from}
-                        selected={{from: field.value.from!, to: field.value.to!}}
-                        onSelect={field.onChange}
-                        numberOfMonths={2}
-                        />
-                    </PopoverContent>
-                    </Popover>
-                    <FormMessage />
-                </FormItem>
-                )}
-            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <FormField
+                    control={form.control}
+                    name="dateRange.from"
+                    render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                        <FormLabel>Date From</FormLabel>
+                        <Popover>
+                        <PopoverTrigger asChild>
+                            <FormControl>
+                            <Button
+                                variant={"outline"}
+                                className={cn(
+                                "w-full justify-start text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                                )}
+                            >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {field.value ? (
+                                    format(field.value, "LLL dd, y")
+                                ) : (
+                                <span>Pick a date</span>
+                                )}
+                            </Button>
+                            </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) =>
+                                date > new Date() || date < new Date("2009-01-03")
+                            }
+                            initialFocus
+                            />
+                        </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+                 <FormField
+                    control={form.control}
+                    name="dateRange.to"
+                    render={({ field }) => (
+                    <FormItem className="flex flex-col">
+                        <FormLabel>Date To</FormLabel>
+                        <Popover>
+                        <PopoverTrigger asChild>
+                            <FormControl>
+                            <Button
+                                variant={"outline"}
+                                className={cn(
+                                "w-full justify-start text-left font-normal",
+                                !field.value && "text-muted-foreground"
+                                )}
+                            >
+                                <CalendarIcon className="mr-2 h-4 w-4" />
+                                {field.value ? (
+                                    format(field.value, "LLL dd, y")
+                                ) : (
+                                <span>Pick a date</span>
+                                )}
+                            </Button>
+                            </FormControl>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0" align="start">
+                            <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={field.onChange}
+                            disabled={(date) =>
+                                date > new Date() || date < new Date("2009-01-03")
+                            }
+                            initialFocus
+                            />
+                        </PopoverContent>
+                        </Popover>
+                        <FormMessage />
+                    </FormItem>
+                    )}
+                />
+            </div>
             <FormField
               control={form.control}
               name="powerCost"
