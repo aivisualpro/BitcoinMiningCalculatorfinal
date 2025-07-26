@@ -51,49 +51,55 @@ async (input) => {
     const priceUrl = `${baseUrl}market-price?timespan=${timespan}&start=${year}-01-01&format=json`;
     const difficultyUrl = `${baseUrl}difficulty?timespan=${timespan}&start=${year}-01-01&format=json`;
     
-    const [priceResponse, difficultyResponse] = await Promise.all([
-      fetch(priceUrl),
-      fetch(difficultyUrl),
-    ]);
+    try {
+        const [priceResponse, difficultyResponse] = await Promise.all([
+        fetch(priceUrl),
+        fetch(difficultyUrl),
+        ]);
 
-    if (!priceResponse.ok || !difficultyResponse.ok) {
-        console.warn(`Failed to fetch data for year ${year}. Skipping.`);
-        continue;
-    }
+        if (!priceResponse.ok || !difficultyResponse.ok) {
+            console.warn(`Failed to fetch data for year ${year}. Skipping.`);
+            continue;
+        }
 
-    const priceData = await priceResponse.json();
-    const difficultyData = await difficultyResponse.json();
-    
-    if (priceData?.values) {
-        allPriceValues.push(...priceData.values);
-    }
-    if (difficultyData?.values) {
-        allDifficultyValues.push(...difficultyData.values);
+        const priceData = await priceResponse.json();
+        const difficultyData = await difficultyResponse.json();
+        
+        if (priceData?.values) {
+            allPriceValues.push(...priceData.values);
+        }
+        if (difficultyData?.values) {
+            allDifficultyValues.push(...difficultyData.values);
+        }
+    } catch (e) {
+        console.error(`Error fetching data for year ${year}:`, e);
     }
   }
 
   // Create maps for efficient lookup
   const priceMap = new Map<string, number>();
   for (const point of allPriceValues) {
-    const date = new Date(point.x * 1000).toISOString().slice(0, 10);
-    priceMap.set(date, point.y);
+    if (typeof point?.x === 'number' && typeof point?.y === 'number') {
+        const date = new Date(point.x * 1000).toISOString().slice(0, 10);
+        priceMap.set(date, point.y);
+    }
   }
 
   const difficultyMap = new Map<string, number>();
   for (const point of allDifficultyValues) {
-    const date = new Date(point.x * 1000).toISOString().slice(0, 10);
-    difficultyMap.set(date, point.y);
+    if (typeof point?.x === 'number' && typeof point?.y === 'number') {
+        const date = new Date(point.x * 1000).toISOString().slice(0, 10);
+        difficultyMap.set(date, point.y);
+    }
   }
 
   // Merge data, ensuring both price and difficulty exist for a date
   const historicalData: FetchHistoricalDataOutput = [];
-  const allDates = new Set([...priceMap.keys(), ...difficultyMap.keys()]);
   
-  for (const dateStr of allDates) {
+  for (const dateStr of priceMap.keys()) {
     const currentDate = new Date(dateStr);
-    // Ensure the date is within the requested range
     if (currentDate >= start && currentDate <= end) {
-      if (priceMap.has(dateStr) && difficultyMap.has(dateStr)) {
+      if (difficultyMap.has(dateStr)) {
         historicalData.push({
           date: dateStr,
           price: priceMap.get(dateStr)!,
