@@ -41,43 +41,44 @@ async (input) => {
   const start = new Date(startDate);
   const end = new Date(endDate);
   
-  let allPriceValues: any[] = [];
-  let allDifficultyValues: any[] = [];
+  const allPriceValues: any[] = [];
+  const allDifficultyValues: any[] = [];
   
   const baseUrl = 'https://api.blockchain.info/charts/';
-  const timespan = `365days`; // Fetch data in 1-year chunks to avoid API limits
+  const timespan = `365days`;
 
   for (let year = start.getUTCFullYear(); year <= end.getUTCFullYear(); year++) {
-    // Construct URLs for each year
     const priceUrl = `${baseUrl}market-price?timespan=${timespan}&start=${year}-01-01&format=json`;
     const difficultyUrl = `${baseUrl}difficulty?timespan=${timespan}&start=${year}-01-01&format=json`;
     
     try {
         const [priceResponse, difficultyResponse] = await Promise.all([
-        fetch(priceUrl),
-        fetch(difficultyUrl),
+          fetch(priceUrl),
+          fetch(difficultyUrl),
         ]);
 
-        if (!priceResponse.ok || !difficultyResponse.ok) {
-            console.warn(`Failed to fetch data for year ${year}. Skipping.`);
-            continue;
+        if (priceResponse.ok) {
+            const priceData = await priceResponse.json();
+            if (priceData?.values) {
+                allPriceValues.push(...priceData.values);
+            }
+        } else {
+             console.warn(`Failed to fetch price data for year ${year}.`);
         }
 
-        const priceData = await priceResponse.json();
-        const difficultyData = await difficultyResponse.json();
-        
-        if (priceData?.values) {
-            allPriceValues.push(...priceData.values);
-        }
-        if (difficultyData?.values) {
-            allDifficultyValues.push(...difficultyData.values);
+        if (difficultyResponse.ok) {
+             const difficultyData = await difficultyResponse.json();
+            if (difficultyData?.values) {
+                allDifficultyValues.push(...difficultyData.values);
+            }
+        } else {
+            console.warn(`Failed to fetch difficulty data for year ${year}.`);
         }
     } catch (e) {
         console.error(`Error fetching data for year ${year}:`, e);
     }
   }
 
-  // Create maps for efficient lookup
   const priceMap = new Map<string, number>();
   for (const point of allPriceValues) {
     if (typeof point?.x === 'number' && typeof point?.y === 'number') {
@@ -93,18 +94,14 @@ async (input) => {
         difficultyMap.set(date, point.y);
     }
   }
-
-  // Merge data, ensuring both price and difficulty exist for a date
+  
   const historicalData: FetchHistoricalDataOutput = [];
   
-  // Iterate through the price map and add data only if a corresponding difficulty exists.
   for (const [dateStr, price] of priceMap.entries()) {
     const currentDate = new Date(dateStr);
-    // Filter out dates outside the requested range
     if (currentDate >= start && currentDate <= end) {
       if (difficultyMap.has(dateStr)) {
         const difficulty = difficultyMap.get(dateStr);
-        // Final check to ensure we have valid numbers before pushing
         if (typeof price === 'number' && typeof difficulty === 'number') {
            historicalData.push({
               date: dateStr,
@@ -116,7 +113,6 @@ async (input) => {
     }
   }
   
-  // Sort by date ascending to ensure data is in correct order.
   return historicalData.sort((a, b) => a.date.localeCompare(b.date));
 }
 );
