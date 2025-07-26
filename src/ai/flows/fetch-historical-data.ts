@@ -40,14 +40,14 @@ async function getHistoricalDifficulty(startDate: string, endDate: string): Prom
 
     const sortedData = difficultyData.values.sort((a: any, b: any) => a.x - b.x);
     
-    let currentDate = new Date(startDate);
-    const lastDate = new Date(endDate);
+    let currentDate = startOfDay(new Date(startDate));
+    const lastDate = startOfDay(new Date(endDate));
     let dataIndex = 0;
 
     while (currentDate <= lastDate) {
-        const dateString = currentDate.toISOString().slice(0, 10);
+        const dateString = formatISO(currentDate, { representation: 'date' });
         
-        while(dataIndex + 1 < sortedData.length && new Date(sortedData[dataIndex + 1].x * 1000) <= currentDate) {
+        while(dataIndex + 1 < sortedData.length && startOfDay(new Date(sortedData[dataIndex + 1].x * 1000)) <= currentDate) {
             dataIndex++;
         }
         
@@ -55,7 +55,7 @@ async function getHistoricalDifficulty(startDate: string, endDate: string): Prom
             difficultyMap.set(dateString, sortedData[dataIndex].y);
         }
         
-        currentDate.setDate(currentDate.getDate() + 1);
+        currentDate = addDays(currentDate, 1);
     }
     
     return difficultyMap;
@@ -89,7 +89,7 @@ async function getHistoricalPrice(startDate: string, endDate: string): Promise<M
     const dailyHighs = new Map<string, number>();
 
     priceData.prices.forEach((pricePoint: [number, number]) => {
-        const date = new Date(pricePoint[0]);
+        const date = startOfDay(new Date(pricePoint[0]));
         const dateString = formatISO(date, { representation: 'date' });
         const price = pricePoint[1];
 
@@ -132,14 +132,14 @@ const fetchHistoricalDataFlow = ai.defineFlow(
     ]);
 
     const combinedData: FetchHistoricalDataOutput = [];
-    let currentDate = new Date(startDate);
-    const lastDate = new Date(endDate);
+    let currentDate = startOfDay(new Date(startDate));
+    const lastDate = startOfDay(new Date(endDate));
 
     let lastKnownPrice = 0;
     let lastKnownDifficulty = 0;
     
     while(currentDate <= lastDate) {
-        const dateString = currentDate.toISOString().slice(0, 10);
+        const dateString = formatISO(currentDate, { representation: 'date' });
         
         const price = priceMap.get(dateString);
         const difficulty = difficultyMap.get(dateString);

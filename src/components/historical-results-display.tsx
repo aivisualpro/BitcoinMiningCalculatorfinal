@@ -297,7 +297,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {[...dailyResults].reverse().map((day) => (
+                            {dailyResults.map((day) => (
                             <TableRow key={day.date}>
                                 <TableCell className="px-2 py-2 text-[10px]">{formatDate(day.date)}</TableCell>
                                 <TableCell className="text-right px-2 py-2 text-[10px]">{formatCurrency(day.price)}</TableCell>
