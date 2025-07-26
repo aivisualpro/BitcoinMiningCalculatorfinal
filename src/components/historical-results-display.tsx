@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useRef, useState } from "react";
@@ -87,19 +88,26 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
   const { toast } = useToast();
 
   const handleExport = async () => {
-    if (!exportRef.current) return;
+    const reportElement = exportRef.current;
+    if (!reportElement) return;
+    
     setExporting(true);
+    
+    // Temporarily add a white background for PDF export
+    reportElement.classList.add('bg-white');
 
     try {
-        const canvas = await html2canvas(exportRef.current, {
-            scale: 1.5,
-            backgroundColor: '#ffffff',
+        const canvas = await html2canvas(reportElement, {
+            scale: 1.2, // Slightly reduced scale for performance
         });
         
-        const imgData = canvas.toDataURL('image/jpeg', 0.8); // Use JPEG with quality 80%
+        reportElement.classList.remove('bg-white'); // Clean up class
         
+        const imgData = canvas.toDataURL('image/jpeg', 0.7); // Use JPEG with 70% quality
+        
+        // Use landscape orientation for wider content
         const pdf = new jsPDF({
-            orientation: 'p',
+            orientation: 'l', // landscape
             unit: 'px',
             format: [canvas.width, canvas.height],
             hotfixes: ['px_scaling'],
@@ -109,6 +117,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
         pdf.save(`Bednarik-Historical-Report-${new Date().toISOString().slice(0,10)}.pdf`);
 
     } catch(e: any) {
+        reportElement.classList.remove('bg-white'); // Ensure cleanup on error
         console.error("PDF Export error:", e);
         toast({
             variant: "destructive",
@@ -129,7 +138,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                 {exporting ? 'Exporting...' : 'Export to PDF'}
             </Button>
         </div>
-        <div ref={exportRef} className="space-y-8 bg-background p-4 rounded-lg">
+        <div ref={exportRef} className="space-y-8 p-4 rounded-lg">
             <Card>
                 <CardHeader>
                     <CardTitle>Profitability Chart</CardTitle>
