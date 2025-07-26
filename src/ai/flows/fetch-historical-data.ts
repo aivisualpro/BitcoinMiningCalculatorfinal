@@ -29,15 +29,29 @@ const HistoricalDataSchema = z.object({
 const FetchHistoricalDataOutputSchema = z.array(HistoricalDataSchema).describe('An array of historical Bitcoin data points.');
 export type FetchHistoricalDataOutput = z.infer<typeof FetchHistoricalDataOutputSchema>;
 
+// Server-side cache
+const cache = new Map<string, any>();
+
 async function getHistoricalDifficulty(startDate: string, endDate: string): Promise<Map<string, number>> {
+    const cacheKey = `difficulty-all`;
+    if (cache.has(cacheKey)) {
+        const allDifficultyData = cache.get(cacheKey);
+        return filterDifficultyForRange(allDifficultyData, startDate, endDate);
+    }
+    
     const url = `https://api.blockchain.info/charts/difficulty?timespan=all&format=json`;
-    const response = await fetch(url, { cache: 'force-cache' });
+    const response = await fetch(url);
     if (!response.ok) {
         throw new Error('Failed to fetch historical difficulty data.');
     }
     const difficultyData = await response.json();
-    const difficultyMap = new Map<string, number>();
+    cache.set(cacheKey, difficultyData); // Cache the full response
 
+    return filterDifficultyForRange(difficultyData, startDate, endDate);
+}
+
+function filterDifficultyForRange(difficultyData: any, startDate: string, endDate: string): Map<string, number> {
+    const difficultyMap = new Map<string, number>();
     const sortedData = difficultyData.values.sort((a: any, b: any) => a.x - b.x);
     
     let currentDate = startOfDay(new Date(startDate));
@@ -45,10 +59,11 @@ async function getHistoricalDifficulty(startDate: string, endDate: string): Prom
     let dataIndex = 0;
 
     while (currentDate <= lastDate) {
-        currentDate.setMinutes(currentDate.getMinutes() + currentDate.getTimezoneOffset());
-        const dateString = formatISO(currentDate, { representation: 'date' });
+        const dateWithOffset = new Date(currentDate);
+        dateWithOffset.setMinutes(dateWithOffset.getMinutes() + dateWithOffset.getTimezoneOffset());
+        const dateString = formatISO(dateWithOffset, { representation: 'date' });
         
-        while(dataIndex + 1 < sortedData.length && startOfDay(new Date(sortedData[dataIndex + 1].x * 1000)) <= currentDate) {
+        while(dataIndex + 1 < sortedData.length && startOfDay(new Date(sortedData[dataIndex + 1].x * 1000)) <= dateWithOffset) {
             dataIndex++;
         }
         
@@ -65,28 +80,28 @@ async function getHistoricalDifficulty(startDate: string, endDate: string): Prom
 async function getHistoricalPrice(startDate: string, endDate: string): Promise<Map<string, number>> {
     const start = startOfDay(new Date(startDate));
     const end = startOfDay(new Date(endDate));
+    const cacheKey = `price-${formatISO(start, { representation: 'date' })}-${formatISO(end, { representation: 'date' })}`;
 
-    // CoinGecko API requires timestamps in seconds
+    if (cache.has(cacheKey)) {
+        return cache.get(cacheKey);
+    }
+
     const fromTimestamp = getUnixTime(start);
-    // Add one day to the end date to include it in the range
-    const toTimestamp = getUnixTime(addDays(end, 1));
+    const toTimestamp = getUnixTime(addDays(end, 1)); // Add 1 day to make the range inclusive
     
     const url = `https://api.coingecko.com/api/v3/coins/bitcoin/market_chart/range?vs_currency=usd&from=${fromTimestamp}&to=${toTimestamp}`;
     
-    const response = await fetch(url, { cache: 'force-cache' });
+    const response = await fetch(url);
     if (!response.ok) {
         const errorText = await response.text();
         throw new Error(`Failed to fetch historical price data from CoinGecko: ${errorText}`);
     }
     const priceData = await response.json();
-    const priceMap = new Map<string, number>();
-
+    
     if (!priceData.prices) {
         throw new Error('Invalid data format from CoinGecko API.');
     }
     
-    // The market_chart/range endpoint returns daily data, but the timestamp can be inconsistent.
-    // We group by date and take the max price for that day.
     const dailyHighs = new Map<string, number>();
 
     priceData.prices.forEach((pricePoint: [number, number]) => {
@@ -100,7 +115,7 @@ async function getHistoricalPrice(startDate: string, endDate: string): Promise<M
         }
     });
 
-    // Now populate the price map for the entire date range
+    const priceMap = new Map<string, number>();
     let currentDate = start;
     while (currentDate <= end) {
         const dateString = formatISO(currentDate, { representation: 'date' });
@@ -111,6 +126,7 @@ async function getHistoricalPrice(startDate: string, endDate: string): Promise<M
         currentDate = addDays(currentDate, 1);
     }
 
+    cache.set(cacheKey, priceMap);
     return priceMap;
 }
 
@@ -140,16 +156,17 @@ const fetchHistoricalDataFlow = ai.defineFlow(
     let lastKnownDifficulty = 0;
     
     while(currentDate <= lastDate) {
-        currentDate.setMinutes(currentDate.getMinutes() + currentDate.getTimezoneOffset());
-        const dateString = formatISO(currentDate, { representation: 'date' });
+        const dateWithOffset = new Date(currentDate)
+        dateWithOffset.setMinutes(dateWithOffset.getMinutes() + dateWithOffset.getTimezoneOffset());
+        const dateString = formatISO(dateWithOffset, { representation: 'date' });
         
-        const price = priceMap.get(dateString);
+        const price = priceMap.get(formatISO(currentDate, { representation: 'date' }));
         const difficulty = difficultyMap.get(dateString);
 
         if (price !== undefined) lastKnownPrice = price;
         if (difficulty !== undefined) lastKnownDifficulty = difficulty;
 
-        // Ensure we only add data if we have both a price and difficulty
+        // Ensure we only add data if we have both a price and difficulty for the start of the period
         if(lastKnownPrice > 0 && lastKnownDifficulty > 0) {
              combinedData.push({
                 date: dateString,
