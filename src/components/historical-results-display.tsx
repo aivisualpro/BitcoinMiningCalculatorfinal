@@ -92,19 +92,22 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
 
     try {
         const canvas = await html2canvas(exportRef.current, {
-            scale: 2, // Higher scale for better quality
-            backgroundColor: null, // Use element's background
+            scale: 1.5,
+            backgroundColor: '#ffffff',
         });
-
-        const imgData = canvas.toDataURL('image/png');
+        
+        const imgData = canvas.toDataURL('image/jpeg', 0.8); // Use JPEG with quality 80%
+        
         const pdf = new jsPDF({
             orientation: 'p',
             unit: 'px',
-            format: [canvas.width, canvas.height]
+            format: [canvas.width, canvas.height],
+            hotfixes: ['px_scaling'],
         });
-
-        pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+        
+        pdf.addImage(imgData, 'JPEG', 0, 0, canvas.width, canvas.height);
         pdf.save(`Bednarik-Historical-Report-${new Date().toISOString().slice(0,10)}.pdf`);
+
     } catch(e: any) {
         console.error("PDF Export error:", e);
         toast({
@@ -205,17 +208,17 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
-                    <Table className="text-xs">
+                    <Table>
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="px-2 py-2 text-[11px]">Date</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px]">Price</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px]">Difficulty</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px]">Block Reward</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px]">BTC Mined</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px]">Revenue</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px]">Costs</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[11px]">Profit</TableHead>
+                                <TableHead className="px-2 py-2 text-[11px] whitespace-nowrap">Date</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Price</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Difficulty</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Block Reward</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">BTC Mined</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Revenue</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Costs</TableHead>
+                                <TableHead className="text-right px-2 py-2 text-[11px] whitespace-nowrap">Profit</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
