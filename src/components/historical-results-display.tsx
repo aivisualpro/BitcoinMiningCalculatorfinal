@@ -1,6 +1,9 @@
 "use client";
 
-import type { CalculationResult, DailyResult } from "@/lib/types";
+import { useRef, useState } from "react";
+import type { CalculationResult } from "@/lib/types";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 import {
   Card,
   CardContent,
@@ -23,8 +26,11 @@ import {
   ChartLegend,
   ChartLegendContent,
 } from "@/components/ui/chart"
-import { Area, AreaChart, CartesianGrid, XAxis, YAxis, Tooltip } from "recharts";
+import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartConfig } from "@/components/ui/chart";
+import { Button } from "@/components/ui/button";
+import { FileDown } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 interface HistoricalResultsDisplayProps {
   result: CalculationResult;
@@ -51,6 +57,7 @@ const formatNumber = (value: number) => {
 }
 
 const formatDate = (dateString: string) => {
+    // Already in YYYY-MM-DD
     return dateString;
 }
 
@@ -76,119 +83,162 @@ const chartConfig = {
 
 export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayProps) {
   const { totals, dailyResults } = result;
+  const exportRef = useRef<HTMLDivElement>(null);
+  const [exporting, setExporting] = useState(false);
+  const { toast } = useToast();
+
+  const handleExport = async () => {
+    if (!exportRef.current) return;
+    setExporting(true);
+
+    try {
+        const canvas = await html2canvas(exportRef.current, {
+            scale: 2, // Higher scale for better quality
+            backgroundColor: null, // Use element's background
+        });
+
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF({
+            orientation: 'p',
+            unit: 'px',
+            format: [canvas.width, canvas.height]
+        });
+
+        pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+        pdf.save(`TimeMine-Historical-Report-${new Date().toISOString().slice(0,10)}.pdf`);
+    } catch(e: any) {
+        console.error("PDF Export error:", e);
+        toast({
+            variant: "destructive",
+            title: "Export Failed",
+            description: "An unexpected error occurred while generating the PDF.",
+        });
+    } finally {
+        setExporting(false);
+    }
+  }
+
 
   return (
     <div className="space-y-8">
-        <Card>
-            <CardHeader>
-                <CardTitle>Profitability Chart</CardTitle>
-                <CardDescription>Daily profit over the selected period.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                <ChartContainer config={chartConfig} className="h-64 w-full">
-                    <AreaChart data={dailyResults} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
-                        <CartesianGrid vertical={false} />
-                         <XAxis
-                            dataKey="date"
-                            tickLine={false}
-                            axisLine={false}
-                            tickMargin={8}
-                            tickFormatter={(value) => {
-                                const date = new Date(value);
-                                return date.toLocaleDateString("en-US", {
-                                    month: "short",
-                                    day: "numeric",
-                                    timeZone: 'UTC' 
-                                });
-                            }}
-                        />
-                        <YAxis
-                            tickFormatter={(value) => `$${value}`}
-                            tickLine={false}
-                            axisLine={false}
-                            tickMargin={8}
-                        />
-                        <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
-                        <ChartLegend content={<ChartLegendContent />} />
-                        <Area
-                            dataKey="revenue"
-                            type="natural"
-                            fill="var(--color-revenue)"
-                            fillOpacity={0.4}
-                            stroke="var(--color-revenue)"
-                            stackId="a"
-                        />
-                        <Area
-                            dataKey="profit"
-                            type="natural"
-                            fill="var(--color-profit)"
-                            fillOpacity={0.4}
-                            stroke="var(--color-profit)"
-                            stackId="a"
-                        />
-                    </AreaChart>
-                </ChartContainer>
-            </CardContent>
-        </Card>
-        <Card>
-            <CardHeader>
-                <CardTitle>Summary ({totals.days} days)</CardTitle>
-            </CardHeader>
-            <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-center">
-                    <StatBox label="Total Revenue" value={formatCurrency(totals.totalRevenue)} />
-                    <StatBox label="Total Power Cost" value={formatCurrency(totals.totalPowerCost)} className="text-destructive" />
-                    <StatBox label="Total Pool Fees" value={formatCurrency(totals.totalPoolFeeCost)} className="text-yellow-500"/>
-                    <StatBox label="Gross Profit" value={formatCurrency(totals.totalProfit)} />
-                    <StatBox label="Hardware Cost" value={formatCurrency(totals.hardwareCost)} className="text-destructive" />
-                    <StatBox label="Net Profit" value={formatCurrency(totals.netProfit)} isLarge={true} className={totals.netProfit > 0 ? "text-green-400" : "text-destructive"} />
-                </div>
-                 <div className="text-center mt-6 pt-4 border-t">
-                    <p className="text-3xl font-bold">{formatBtc(totals.totalBtcMined)} BTC</p>
-                    <p className="text-sm text-muted-foreground">Total Bitcoin Mined</p>
-                </div>
-            </CardContent>
-        </Card>
-        <Card>
-            <CardHeader>
-                <CardTitle>Daily Breakdown</CardTitle>
-                <CardDescription>
-                    Detailed daily profit and loss data for the selected period.
-                </CardDescription>
-            </CardHeader>
-            <CardContent>
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Date</TableHead>
-                            <TableHead className="text-right">Price</TableHead>
-                            <TableHead className="text-right">Difficulty</TableHead>
-                            <TableHead className="text-right">Block Reward</TableHead>
-                            <TableHead className="text-right">BTC Mined</TableHead>
-                            <TableHead className="text-right">Revenue</TableHead>
-                            <TableHead className="text-right">Costs</TableHead>
-                            <TableHead className="text-right">Profit</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {[...dailyResults].reverse().map((day) => (
-                        <TableRow key={day.date}>
-                            <TableCell>{formatDate(day.date)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(day.price)}</TableCell>
-                            <TableCell className="text-right">{formatNumber(day.difficulty)}</TableCell>
-                            <TableCell className="text-right">{getBlockReward(day.date)}</TableCell>
-                            <TableCell className="text-right">{formatBtc(day.btcMined)}</TableCell>
-                            <TableCell className="text-right">{formatCurrency(day.revenue)}</TableCell>
-                            <TableCell className="text-right text-destructive">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
-                            <TableCell className={`text-right font-medium ${day.profit > 0 ? 'text-green-400' : 'text-destructive'}`}>
-                                {formatCurrency(day.profit)}
-                            </TableCell>
-                        </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </CardContent>
-        </Card>
+        <div className="flex justify-end">
+            <Button onClick={handleExport} disabled={exporting}>
+                <FileDown className="mr-2 h-4 w-4" />
+                {exporting ? 'Exporting...' : 'Export to PDF'}
+            </Button>
+        </div>
+        <div ref={exportRef} className="space-y-8 bg-background p-4 rounded-lg">
+            <Card>
+                <CardHeader>
+                    <CardTitle>Profitability Chart</CardTitle>
+                    <CardDescription>Daily profit over the selected period.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <ChartContainer config={chartConfig} className="h-64 w-full">
+                        <AreaChart data={dailyResults} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                            <CartesianGrid vertical={false} />
+                            <XAxis
+                                dataKey="date"
+                                tickLine={false}
+                                axisLine={false}
+                                tickMargin={8}
+                                tickFormatter={(value) => {
+                                    const date = new Date(value);
+                                    return date.toLocaleDateString("en-US", {
+                                        month: "short",
+                                        day: "numeric",
+                                        timeZone: 'UTC' 
+                                    });
+                                }}
+                            />
+                            <YAxis
+                                tickFormatter={(value) => `$${value}`}
+                                tickLine={false}
+                                axisLine={false}
+                                tickMargin={8}
+                            />
+                            <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
+                            <ChartLegend content={<ChartLegendContent />} />
+                            <Area
+                                dataKey="revenue"
+                                type="natural"
+                                fill="var(--color-revenue)"
+                                fillOpacity={0.4}
+                                stroke="var(--color-revenue)"
+                                stackId="a"
+                            />
+                            <Area
+                                dataKey="profit"
+                                type="natural"
+                                fill="var(--color-profit)"
+                                fillOpacity={0.4}
+                                stroke="var(--color-profit)"
+                                stackId="a"
+                            />
+                        </AreaChart>
+                    </ChartContainer>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Summary ({totals.days} days)</CardTitle>
+                </CardHeader>
+                <CardContent>
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-center">
+                        <StatBox label="Total Revenue" value={formatCurrency(totals.totalRevenue)} />
+                        <StatBox label="Total Power Cost" value={formatCurrency(totals.totalPowerCost)} className="text-destructive" />
+                        <StatBox label="Total Pool Fees" value={formatCurrency(totals.totalPoolFeeCost)} className="text-yellow-500"/>
+                        <StatBox label="Gross Profit" value={formatCurrency(totals.totalProfit)} />
+                        <StatBox label="Hardware Cost" value={formatCurrency(totals.hardwareCost)} className="text-destructive" />
+                        <StatBox label="Net Profit" value={formatCurrency(totals.netProfit)} isLarge={true} className={totals.netProfit > 0 ? "text-green-400" : "text-destructive"} />
+                    </div>
+                    <div className="text-center mt-6 pt-4 border-t">
+                        <p className="text-3xl font-bold">{formatBtc(totals.totalBtcMined)} BTC</p>
+                        <p className="text-sm text-muted-foreground">Total Bitcoin Mined</p>
+                    </div>
+                </CardContent>
+            </Card>
+            <Card>
+                <CardHeader>
+                    <CardTitle>Daily Breakdown</CardTitle>
+                    <CardDescription>
+                        Detailed daily profit and loss data for the selected period.
+                    </CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Date</TableHead>
+                                <TableHead className="text-right">Price</TableHead>
+                                <TableHead className="text-right">Difficulty</TableHead>
+                                <TableHead className="text-right">Block Reward</TableHead>
+                                <TableHead className="text-right">BTC Mined</TableHead>
+                                <TableHead className="text-right">Revenue</TableHead>
+                                <TableHead className="text-right">Costs</TableHead>
+                                <TableHead className="text-right">Profit</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {[...dailyResults].reverse().map((day) => (
+                            <TableRow key={day.date}>
+                                <TableCell>{formatDate(day.date)}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(day.price)}</TableCell>
+                                <TableCell className="text-right">{formatNumber(day.difficulty)}</TableCell>
+                                <TableCell className="text-right">{getBlockReward(day.date)}</TableCell>
+                                <TableCell className="text-right">{formatBtc(day.btcMined)}</TableCell>
+                                <TableCell className="text-right">{formatCurrency(day.revenue)}</TableCell>
+                                <TableCell className="text-right text-destructive">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
+                                <TableCell className={`text-right font-medium ${day.profit > 0 ? 'text-green-400' : 'text-destructive'}`}>
+                                    {formatCurrency(day.profit)}
+                                </TableCell>
+                            </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </div>
     </div>
   );
 }
