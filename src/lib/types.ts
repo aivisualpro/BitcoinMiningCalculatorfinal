@@ -37,11 +37,6 @@ export interface CalculationTotals {
   days: number;
 }
 
-export interface CalculationResult {
-  dailyResults: DailyResult[];
-  totals: CalculationTotals;
-}
-
 export interface RealtimeCalculationResult {
     btcPerHour: number;
     btcPerDay: number;
@@ -58,3 +53,5 @@ export interface CurrentData {
   difficulty: number;
   lastUpdated: string;
 }
+
+    

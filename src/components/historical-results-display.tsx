@@ -1,8 +1,8 @@
 
 "use client";
 
-import { useRef, useState } from "react";
-import type { CalculationResult } from "@/lib/types";
+import { useMemo, useRef, useState } from "react";
+import type { CalculationResult, DailyResult } from "@/lib/types";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import {
@@ -30,12 +30,16 @@ import {
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartConfig } from "@/components/ui/chart";
 import { Button } from "@/components/ui/button";
-import { FileDown } from "lucide-react";
+import { FileDown, ArrowDown, ArrowUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { cn } from "@/lib/utils";
 
 interface HistoricalResultsDisplayProps {
   result: CalculationResult;
 }
+
+type SortKey = keyof DailyResult | 'costs';
+type SortDirection = 'ascending' | 'descending';
 
 const formatCurrency = (value: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -94,7 +98,50 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
   const { totals, dailyResults } = result;
   const reportRef = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
+  const [sortConfig, setSortConfig] = useState<{ key: SortKey; direction: SortDirection } | null>({ key: 'date', direction: 'ascending'});
   const { toast } = useToast();
+
+  const sortedDailyResults = useMemo(() => {
+    let sortableItems = [...dailyResults];
+    if (sortConfig !== null) {
+      sortableItems.sort((a, b) => {
+        let aValue: string | number;
+        let bValue: string | number;
+
+        if (sortConfig.key === 'costs') {
+          aValue = a.powerCost + a.poolFeeCost;
+          bValue = b.powerCost + b.poolFeeCost;
+        } else {
+          aValue = a[sortConfig.key];
+          bValue = b[sortConfig.key];
+        }
+        
+        if (aValue < bValue) {
+          return sortConfig.direction === 'ascending' ? -1 : 1;
+        }
+        if (aValue > bValue) {
+          return sortConfig.direction === 'ascending' ? 1 : -1;
+        }
+        return 0;
+      });
+    }
+    return sortableItems;
+  }, [dailyResults, sortConfig]);
+
+  const requestSort = (key: SortKey) => {
+    let direction: SortDirection = 'ascending';
+    if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
+      direction = 'descending';
+    }
+    setSortConfig({ key, direction });
+  };
+
+  const getSortIcon = (key: SortKey) => {
+    if (!sortConfig || sortConfig.key !== key) {
+      return null;
+    }
+    return sortConfig.direction === 'ascending' ? <ArrowUp className="h-3 w-3 ml-1" /> : <ArrowDown className="h-3 w-3 ml-1" />;
+  };
 
   const handleExport = async () => {
     const reportElement = reportRef.current;
@@ -192,6 +239,18 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
     }
   }
 
+  const SortableHeader = ({ sortKey, children }: { sortKey: SortKey, children: React.ReactNode }) => (
+    <TableHead
+      className="px-2 py-2 text-[10px] whitespace-nowrap cursor-pointer hover:bg-muted/50"
+      onClick={() => requestSort(sortKey)}
+    >
+      <div className="flex items-center justify-end">
+        {children}
+        {getSortIcon(sortKey)}
+      </div>
+    </TableHead>
+  );
+
 
   return (
     <div className="space-y-8">
@@ -286,18 +345,26 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                     <Table id="pdf-table">
                         <TableHeader>
                             <TableRow>
-                                <TableHead className="px-2 py-2 text-[10px] whitespace-nowrap">Date</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">BTC Price (high)</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Difficulty</TableHead>
+                                <TableHead
+                                    className="px-2 py-2 text-[10px] whitespace-nowrap cursor-pointer hover:bg-muted/50"
+                                    onClick={() => requestSort('date')}
+                                >
+                                  <div className="flex items-center">
+                                    Date
+                                    {getSortIcon('date')}
+                                  </div>
+                                </TableHead>
+                                <SortableHeader sortKey="price">BTC Price (high)</SortableHeader>
+                                <SortableHeader sortKey="difficulty">Difficulty</SortableHeader>
                                 <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Block Reward</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">BTC Mined</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Revenue</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Costs</TableHead>
-                                <TableHead className="text-right px-2 py-2 text-[10px] whitespace-nowrap">Profit</TableHead>
+                                <SortableHeader sortKey="btcMined">BTC Mined</SortableHeader>
+                                <SortableHeader sortKey="revenue">Revenue</SortableHeader>
+                                <SortableHeader sortKey="costs">Costs</SortableHeader>
+                                <SortableHeader sortKey="profit">Profit</SortableHeader>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {dailyResults.map((day) => (
+                            {sortedDailyResults.map((day) => (
                             <TableRow key={day.date}>
                                 <TableCell className="px-2 py-2 text-[10px]">{formatDate(day.date)}</TableCell>
                                 <TableCell className="text-right px-2 py-2 text-[10px]">{formatCurrency(day.price)}</TableCell>
@@ -306,7 +373,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                                 <TableCell className="text-right px-2 py-2 text-[10px]">{formatBtc(day.btcMined)}</TableCell>
                                 <TableCell className="text-right px-2 py-2 text-[10px]">{formatCurrency(day.revenue)}</TableCell>
                                 <TableCell className="text-right text-destructive px-2 py-2 text-[10px]">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
-                                <TableCell className={`text-right font-medium px-2 py-2 text-[10px] ${day.profit > 0 ? 'text-green-400' : 'text-destructive'}`}>
+                                <TableCell className={cn(`text-right font-medium px-2 py-2 text-[10px]`, day.profit > 0 ? 'text-green-400' : 'text-destructive')}>
                                     {formatCurrency(day.profit)}
                                 </TableCell>
                             </TableRow>
@@ -328,3 +395,6 @@ function StatBox({ label, value, className, isLarge = false }: { label: string; 
       </div>
     );
 }
+
+
+    
