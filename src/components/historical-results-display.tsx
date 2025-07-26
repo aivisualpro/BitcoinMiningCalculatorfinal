@@ -102,10 +102,8 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
     clonedReport.style.top = 'auto';
     clonedReport.style.width = '1024px'; // A reasonable width for rendering
     clonedReport.style.backgroundColor = 'white';
-    clonedReport.style.color = 'black';
     
-    // Force child card elements to have a visible background and foreground for export
-    clonedReport.querySelectorAll('.bg-card').forEach((el) => {
+    clonedReport.querySelectorAll('[class*="bg-card"]').forEach((el) => {
       const element = el as HTMLElement;
       element.style.backgroundColor = '#ffffff';
       element.style.color = '#000000';
@@ -113,27 +111,25 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
       element.style.border = '1px solid #e5e7eb';
     });
 
-    clonedReport.querySelectorAll('.text-muted-foreground').forEach((el) => {
-       (el as HTMLElement).style.color = '#6b7280';
-    });
-     clonedReport.querySelectorAll('.text-destructive').forEach((el) => {
-       (el as HTMLElement).style.color = '#ef4444';
-    });
-    clonedReport.querySelectorAll('.text-green-400').forEach((el) => {
-       (el as HTMLElement).style.color = '#4ade80';
-    });
-     clonedReport.querySelectorAll('.text-yellow-500').forEach((el) => {
-       (el as HTMLElement).style.color = '#eab308';
-    });
-     clonedReport.querySelectorAll('.border-t').forEach((el) => {
-       (el as HTMLElement).style.borderColor = '#e5e7eb';
-    });
+    clonedReport.querySelectorAll('[class*="text-card-foreground"]').forEach(el => (el as HTMLElement).style.color = '#000000');
+    clonedReport.querySelectorAll('[class*="text-muted-foreground"]').forEach(el => (el as HTMLElement).style.color = '#6b7280');
+    clonedReport.querySelectorAll('[class*="border-t"]').forEach(el => (el as HTMLElement).style.borderColor = '#e5e7eb');
+    
+    // Make sure all table text is black, except for colored profit/loss
+    clonedReport.querySelectorAll('td, th').forEach(el => {
+      const cell = el as HTMLElement;
+      // Only set color if it's not explicitly green or red
+      if (!cell.classList.contains('text-green-400') && !cell.classList.contains('text-destructive')) {
+         cell.style.color = '#000000';
+      }
+    })
+
 
     document.body.appendChild(clonedReport);
 
 
     const chartElement = clonedReport.querySelector<HTMLElement>('#pdf-chart-summary');
-    const tableElement = clonedReport.querySelector<HTMLElement>('#pdf-table');
+    const tableElement = clonedReport.querySelector<HTMLElement>('#pdf-table-card');
 
     if (!chartElement || !tableElement) {
         toast({
@@ -207,10 +203,10 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
         <div ref={reportRef} className="space-y-8 rounded-lg">
             {/* Section for Chart and Summary */}
             <div id="pdf-chart-summary" className="p-4 space-y-8 bg-card">
-                 <Card className="bg-card">
+                 <Card>
                     <CardHeader>
                         <CardTitle>Profitability Chart</CardTitle>
-                        <CardDescription className="text-muted-foreground">Daily profit over the selected period.</CardDescription>
+                        <CardDescription>Daily profit over the selected period.</CardDescription>
                     </CardHeader>
                     <CardContent>
                         <ChartContainer config={chartConfig} className="h-64 w-full">
@@ -258,7 +254,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                         </ChartContainer>
                     </CardContent>
                 </Card>
-                <Card className="bg-card">
+                <Card>
                     <CardHeader>
                         <CardTitle>Summary ({totals.days} days)</CardTitle>
                     </CardHeader>
@@ -280,10 +276,10 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
             </div>
            
             {/* Section for Table */}
-            <Card id="pdf-table-card" className="bg-card">
+            <Card id="pdf-table-card">
                 <CardHeader>
                     <CardTitle>Daily Breakdown ({totals.days} days)</CardTitle>
-                    <CardDescription className="text-muted-foreground">
+                    <CardDescription>
                         Detailed daily profit and loss data for the selected period.
                     </CardDescription>
                 </CardHeader>
@@ -333,7 +329,5 @@ function StatBox({ label, value, className, isLarge = false }: { label: string; 
       </div>
     );
 }
-
-    
 
     
