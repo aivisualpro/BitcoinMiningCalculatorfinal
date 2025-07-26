@@ -91,7 +91,6 @@ export async function calculateHistoricalProfitability(
     }
 
     const hashRateTh = convertHashRateToTh(hashRate, hashRateUnit);
-    const dailyPowerConsumptionKwh = (powerConsumption * 24) / 1000;
 
     let totalBtcMined = 0;
     let totalRevenue = 0;
@@ -105,7 +104,7 @@ export async function calculateHistoricalProfitability(
       const secondsToFindBlock = (data.difficulty * (2 ** 32)) / (hashRateTh * 1e12);
       const btcMined = (SECONDS_PER_DAY / secondsToFindBlock) * blockReward;
       const revenue = btcMined * data.price;
-      const powerCostForDay = dailyPowerConsumptionKwh * powerCost;
+      const powerCostForDay = (powerConsumption * 24 / 1000) * powerCost;
       const poolFeeCost = revenue * (poolFee / 100);
       const profit = revenue - powerCostForDay - poolFeeCost;
 
