@@ -46,6 +46,12 @@ export interface CalculationTotals {
   days: number;
 }
 
+export interface CalculationResult {
+  dailyResults: DailyResult[];
+  totals: CalculationTotals;
+  source: 'cache' | 'api' | 'mixed';
+}
+
 export interface RealtimeCalculationResult {
     btcPerHour: number;
     btcPerDay: number;

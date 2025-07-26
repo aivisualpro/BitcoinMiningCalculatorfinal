@@ -101,13 +101,15 @@ export async function calculateHistoricalProfitability(
       fetchHistoricalData({ startDate: startDateStr, endDate: endDateStr }),
       fetchCurrentData()
     ]);
+    
+    const { results: historicalData, source } = historicalDataResponse;
 
-    if (!historicalDataResponse || historicalDataResponse.length === 0) {
+    if (!historicalData || historicalData.length === 0) {
       return { error: "Could not fetch historical data for the selected range. Please try a different range." };
     }
 
     // Use a Map for efficient data replacement
-    const dataMap = new Map(historicalDataResponse.map(d => [d.date, d]));
+    const dataMap = new Map(historicalData.map(d => [d.date, d]));
     
     // Always replace today's data with live data if it exists in the range
     if (dataMap.has(todayStr)) {
@@ -177,6 +179,7 @@ export async function calculateHistoricalProfitability(
           netProfit,
           days
         },
+        source,
       }
     };
   } catch (e: any) {

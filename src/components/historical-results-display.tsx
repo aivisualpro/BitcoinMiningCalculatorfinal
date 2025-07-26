@@ -30,6 +30,7 @@ import {
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { ChartConfig } from "@/components/ui/chart";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { FileDown, ArrowDown, ArrowUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
@@ -94,8 +95,14 @@ const chartConfig = {
     },
 } satisfies ChartConfig
 
+const sourceTextMap = {
+    'cache': 'From Cache',
+    'api': 'From API',
+    'mixed': 'Mixed Source'
+}
+
 export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayProps) {
-  const { totals, dailyResults } = result;
+  const { totals, dailyResults, source } = result;
   const reportRef = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
   const [sortConfig, setSortConfig] = useState<{ key: SortKey; direction: SortDirection } | null>({ key: 'date', direction: 'ascending'});
@@ -241,7 +248,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
 
   const SortableHeader = ({ sortKey, children }: { sortKey: SortKey, children: React.ReactNode }) => (
     <TableHead
-      className="px-2 py-2 text-[10px] whitespace-nowrap cursor-pointer hover:bg-muted/50"
+      className="px-2 py-2 text-left text-[10px] whitespace-nowrap cursor-pointer hover:bg-muted/50"
       onClick={() => requestSort(sortKey)}
     >
       <div className="flex items-center">
@@ -336,17 +343,26 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
            
             <Card id="pdf-table-card">
                 <CardHeader>
-                    <CardTitle>Daily Breakdown ({totals.days} days)</CardTitle>
-                    <CardDescription>
-                        Detailed daily profit and loss data for the selected period.
-                    </CardDescription>
+                    <div className="flex items-center justify-between">
+                         <div>
+                            <CardTitle>Daily Breakdown ({totals.days} days)</CardTitle>
+                            <CardDescription>
+                                Detailed daily profit and loss data for the selected period.
+                            </CardDescription>
+                         </div>
+                         {source && (
+                            <Badge variant={source === 'cache' ? 'secondary' : 'default'} className="capitalize">
+                                {sourceTextMap[source]}
+                            </Badge>
+                         )}
+                    </div>
                 </CardHeader>
                 <CardContent>
                     <Table id="pdf-table">
                         <TableHeader>
                             <TableRow>
                                 <TableHead
-                                    className="px-2 py-2 text-[10px] whitespace-nowrap cursor-pointer hover:bg-muted/50"
+                                    className="px-2 py-2 text-left text-[10px] whitespace-nowrap cursor-pointer hover:bg-muted/50"
                                     onClick={() => requestSort('date')}
                                 >
                                   <div className="flex items-center">
@@ -356,7 +372,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                                 </TableHead>
                                 <SortableHeader sortKey="price">BTC Price (high)</SortableHeader>
                                 <SortableHeader sortKey="difficulty">Difficulty</SortableHeader>
-                                <TableHead className="px-2 py-2 text-[10px] whitespace-nowrap">Block Reward</TableHead>
+                                <TableHead className="px-2 py-2 text-left text-[10px] whitespace-nowrap">Block Reward</TableHead>
                                 <SortableHeader sortKey="btcMined">BTC Mined</SortableHeader>
                                 <SortableHeader sortKey="revenue">Revenue</SortableHeader>
                                 <SortableHeader sortKey="costs">Costs</SortableHeader>
@@ -366,14 +382,14 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                         <TableBody>
                             {sortedDailyResults.map((day) => (
                             <TableRow key={day.date}>
-                                <TableCell className="px-2 py-2 text-[10px]">{formatDate(day.date)}</TableCell>
-                                <TableCell className="px-2 py-2 text-[10px]">{formatCurrency(day.price)}</TableCell>
-                                <TableCell className="px-2 py-2 text-[10px]">{formatDifficulty(day.difficulty)}</TableCell>
-                                <TableCell className="px-2 py-2 text-[10px]">{getBlockReward(day.date)}</TableCell>
-                                <TableCell className="px-2 py-2 text-[10px]">{formatBtc(day.btcMined)}</TableCell>
-                                <TableCell className="px-2 py-2 text-[10px]">{formatCurrency(day.revenue)}</TableCell>
-                                <TableCell className="text-destructive px-2 py-2 text-[10px]">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
-                                <TableCell className={cn(`font-medium px-2 py-2 text-[10px]`, day.profit > 0 ? 'text-green-400' : 'text-destructive')}>
+                                <TableCell className="px-2 py-2 text-left text-[10px]">{formatDate(day.date)}</TableCell>
+                                <TableCell className="px-2 py-2 text-left text-[10px]">{formatCurrency(day.price)}</TableCell>
+                                <TableCell className="px-2 py-2 text-left text-[10px]">{formatDifficulty(day.difficulty)}</TableCell>
+                                <TableCell className="px-2 py-2 text-left text-[10px]">{getBlockReward(day.date)}</TableCell>
+                                <TableCell className="px-2 py-2 text-left text-[10px]">{formatBtc(day.btcMined)}</TableCell>
+                                <TableCell className="px-2 py-2 text-left text-[10px]">{formatCurrency(day.revenue)}</TableCell>
+                                <TableCell className="text-destructive px-2 py-2 text-left text-[10px]">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
+                                <TableCell className={cn(`font-medium px-2 py-2 text-left text-[10px]`, day.profit > 0 ? 'text-green-400' : 'text-destructive')}>
                                     {formatCurrency(day.profit)}
                                 </TableCell>
                             </TableRow>

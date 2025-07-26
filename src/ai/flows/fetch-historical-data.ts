@@ -28,7 +28,10 @@ const HistoricalDataSchema = z.object({
   difficulty: z.number().describe('The Bitcoin mining difficulty on the given date.'),
 });
 
-const FetchHistoricalDataOutputSchema = z.array(HistoricalDataSchema).describe('An array of historical Bitcoin data points.');
+const FetchHistoricalDataOutputSchema = z.object({
+    results: z.array(HistoricalDataSchema).describe('An array of historical Bitcoin data points.'),
+    source: z.enum(['cache', 'api', 'mixed']).describe('The source of the data (cache, api, or mixed).')
+});
 export type FetchHistoricalDataOutput = z.infer<typeof FetchHistoricalDataOutputSchema>;
 
 // Server-side cache for data to avoid hitting APIs too often.
@@ -141,6 +144,7 @@ const fetchHistoricalDataFlow = ai.defineFlow(
     const missingDates = allDatesInRange.filter(date => !cachedDataMap.has(date));
 
     let fetchedData: DailyResult[] = [];
+    let source: 'cache' | 'api' | 'mixed';
 
     if (missingDates.length > 0) {
         const [difficultyMap, priceMap] = await Promise.all([
@@ -172,14 +176,23 @@ const fetchHistoricalDataFlow = ai.defineFlow(
         }
     }
 
+    if (missingDates.length === 0) {
+        source = 'cache';
+    } else if (cachedData.length === 0) {
+        source = 'api';
+    } else {
+        source = 'mixed';
+    }
+
+
     const combinedData = [...cachedData, ...fetchedData];
     combinedData.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     
     const finalResults = allDatesInRange.map(date => {
         return combinedData.find(d => d.date === date);
-    }).filter(d => d !== undefined) as FetchHistoricalDataOutput;
+    }).filter(d => d !== undefined);
 
-
-    return finalResults;
+    // @ts-ignore - The object structure is compatible but TS can't infer it perfectly.
+    return { results: finalResults, source };
   }
 );
