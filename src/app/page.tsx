@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { CalculatorForm } from "@/components/calculator-form";
 import { HistoricalCalculatorForm } from "@/components/historical-calculator-form";
+import { YearlyCalculatorForm } from "@/components/yearly-calculator-form";
 import { ResultsDisplay } from "@/components/results-display";
 import { HistoricalResultsDisplay } from "@/components/historical-results-display";
-import { type CalculationFormInput, type RealtimeCalculationResult, type CalculationResult } from "@/lib/types";
-import { calculateRealtimeProfitability, calculateHistoricalProfitability } from "@/app/actions";
+import { YearlyResultsDisplay } from "@/components/yearly-results-display";
+import { type CalculationFormInput, type RealtimeCalculationResult, type CalculationResult, type YearlyCalculationResult } from "@/lib/types";
+import { calculateRealtimeProfitability, calculateHistoricalProfitability, calculateYearlyProfitability } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 function CalculatorPage() {
   const [realtimeResult, setRealtimeResult] = useState<RealtimeCalculationResult | null>(null);
   const [historicalResult, setHistoricalResult] = useState<CalculationResult | null>(null);
+  const [yearlyResult, setYearlyResult] = useState<YearlyCalculationResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
@@ -23,6 +26,7 @@ function CalculatorPage() {
     setLoading(true);
     setRealtimeResult(null);
     setHistoricalResult(null);
+    setYearlyResult(null);
     setError(null);
     try {
       const {hashRate, hashRateUnit, powerConsumption, powerCost, poolFee} = data;
@@ -49,6 +53,7 @@ function CalculatorPage() {
     setLoading(true);
     setRealtimeResult(null);
     setHistoricalResult(null);
+    setYearlyResult(null);
     setError(null);
     try {
       const response = await calculateHistoricalProfitability(data);
@@ -69,14 +74,38 @@ function CalculatorPage() {
       setLoading(false);
     }
   }
+
+  const handleYearlyCalculate = async (data: CalculationFormInput) => {
+    setLoading(true);
+    setRealtimeResult(null);
+    setHistoricalResult(null);
+    setYearlyResult(null);
+    setError(null);
+    try {
+      const response = await calculateYearlyProfitability(data);
+      if (response.error) {
+        throw new Error(response.error);
+      }
+      setYearlyResult(response.data);
+    } catch (e: any) {
+      const errorMessage = e.message || "An unexpected error occurred.";
+      setError(errorMessage);
+      toast({
+        variant: "destructive",
+        title: "Calculation Failed",
+        description: errorMessage,
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
   
   const handleReset = () => {
     setRealtimeResult(null);
     setHistoricalResult(null);
+    setYearlyResult(null);
     setError(null);
   }
-
-  const currentResult = realtimeResult ?? historicalResult;
 
   return (
     <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -90,9 +119,10 @@ function CalculatorPage() {
       </header>
       
       <Tabs defaultValue="realtime" className="w-full">
-        <TabsList className="grid w-full grid-cols-2 max-w-md mx-auto mb-8">
+        <TabsList className="grid w-full grid-cols-3 max-w-lg mx-auto mb-8">
           <TabsTrigger value="realtime">Real-time</TabsTrigger>
           <TabsTrigger value="historical">Historical</TabsTrigger>
+          <TabsTrigger value="yearly">Yearly</TabsTrigger>
         </TabsList>
         <TabsContent value="realtime">
           <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
@@ -117,6 +147,19 @@ function CalculatorPage() {
               {error && !loading && <ErrorDisplay message={error} />}
               {historicalResult && !loading && <HistoricalResultsDisplay result={historicalResult} />}
               {!loading && !historicalResult && !error && <InitialDisplay />}
+            </div>
+          </div>
+        </TabsContent>
+        <TabsContent value="yearly">
+          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+            <div className="lg:col-span-2">
+              <YearlyCalculatorForm onSubmit={handleYearlyCalculate} onReset={handleReset} loading={loading} />
+            </div>
+            <div className="lg:col-span-3">
+              {loading && <LoadingSkeleton />}
+              {error && !loading && <ErrorDisplay message={error} />}
+              {yearlyResult && !loading && <YearlyResultsDisplay result={yearlyResult} />}
+              {!loading && !yearlyResult && !error && <InitialDisplay />}
             </div>
           </div>
         </TabsContent>

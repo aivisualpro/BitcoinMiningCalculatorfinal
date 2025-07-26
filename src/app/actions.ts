@@ -2,7 +2,7 @@
 
 import { fetchCurrentData } from "@/ai/flows/fetch-current-data";
 import { fetchHistoricalData } from "@/ai/flows/fetch-historical-data";
-import type { CalculationFormInput, CalculationResult, DailyResult, CalculationTotals, RealtimeCalculationResult } from "@/lib/types";
+import type { CalculationFormInput, CalculationResult, DailyResult, RealtimeCalculationResult, YearlyCalculationResult, YearlyResult } from "@/lib/types";
 import { format } from "date-fns";
 
 function getBlockReward(date: Date): number {
@@ -14,7 +14,6 @@ function getBlockReward(date: Date): number {
   return 3.125; // After 4th halving
 }
 
-const BLOCKS_PER_DAY = 144; // 24 hours * 6 blocks/hour
 const SECONDS_PER_DAY = 86400;
 
 function convertHashRateToTh(hashRate: number, unit: string): number {
@@ -149,6 +148,87 @@ export async function calculateHistoricalProfitability(
     };
   } catch (e: any) {
     console.error("Historical Calculation error:", e);
+    return { error: e.message || "An internal error occurred during calculation." };
+  }
+}
+
+
+export async function calculateYearlyProfitability(
+  input: CalculationFormInput
+): Promise<{ data?: YearlyCalculationResult; error?: string }> {
+  try {
+    const { hashRate, hashRateUnit, powerConsumption, powerCost, poolFee, hardwareCost, yearlyDateRange } = input;
+
+    if (!yearlyDateRange || !yearlyDateRange.from || !yearlyDateRange.to) {
+      return { error: "Please provide a valid year range." };
+    }
+    
+    const startDate = new Date(yearlyDateRange.from, 0, 1);
+    const endDate = new Date(yearlyDateRange.to, 11, 31);
+
+    const historicalData = await fetchHistoricalData({
+      startDate: format(startDate, 'yyyy-MM-dd'),
+      endDate: format(endDate, 'yyyy-MM-dd'),
+    });
+
+    if (!historicalData || historicalData.length === 0) {
+      return { error: "Could not fetch historical data for the selected range. Please try a different range." };
+    }
+    
+    const hashRateTh = convertHashRateToTh(hashRate, hashRateUnit);
+    const dailyPowerConsumptionKwh = (powerConsumption * 24) / 1000;
+
+    const yearlyResultsMap = new Map<number, YearlyResult>();
+
+    historicalData.forEach(data => {
+      const date = new Date(data.date);
+      const year = date.getUTCFullYear();
+
+      let yearData = yearlyResultsMap.get(year);
+      if (!yearData) {
+        yearData = {
+          year,
+          btcMined: 0,
+          revenue: 0,
+          powerCost: 0,
+          poolFeeCost: 0,
+          profit: 0,
+        };
+        yearlyResultsMap.set(year, yearData);
+      }
+      
+      const blockReward = getBlockReward(date);
+      const secondsToFindBlock = (data.difficulty * (2 ** 32)) / (hashRateTh * 1e12);
+      const btcMined = (SECONDS_PER_DAY / secondsToFindBlock) * blockReward;
+      const revenue = btcMined * data.price;
+      const powerCostForDay = dailyPowerConsumptionKwh * powerCost;
+      const poolFeeCost = revenue * (poolFee / 100);
+      const profit = revenue - powerCostForDay - poolFeeCost;
+
+      yearData.btcMined += btcMined;
+      yearData.revenue += revenue;
+      yearData.powerCost += powerCostForDay;
+      yearData.poolFeeCost += poolFeeCost;
+      yearData.profit += profit;
+    });
+
+    const yearlyResults = Array.from(yearlyResultsMap.values()).sort((a,b) => a.year - b.year);
+    
+    const totalProfit = yearlyResults.reduce((acc, curr) => acc + curr.profit, 0);
+    const finalHardwareCost = hardwareCost || 0;
+    const netProfit = totalProfit - finalHardwareCost;
+    
+    return {
+      data: {
+        yearlyResults,
+        netProfit,
+        hardwareCost: finalHardwareCost,
+        totalProfit
+      }
+    };
+
+  } catch (e: any) {
+    console.error("Yearly Calculation error:", e);
     return { error: e.message || "An internal error occurred during calculation." };
   }
 }
