@@ -44,9 +44,8 @@ const formatBtc = (value: number) => {
 };
 
 const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    // Add timezone offset to prevent date from shifting
-    return new Date(date.valueOf() + date.getTimezoneOffset() * 60 * 1000).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    // The date is already in YYYY-MM-DD format from the API/generator.
+    return dateString;
 }
 
 const chartConfig = {
