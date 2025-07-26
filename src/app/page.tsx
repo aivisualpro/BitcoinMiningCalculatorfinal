@@ -107,7 +107,7 @@ function CalculatorPage() {
     <div className="container mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
       <header className="text-center mb-8">
         <h1 className="font-headline text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
-          Time Mine
+          Bitcoin Mining Calculator
         </h1>
         <p className="mt-4 max-w-2xl mx-auto text-lg text-muted-foreground">
           Calculate your potential Bitcoin mining profitability for right now, or over a historical date range.
