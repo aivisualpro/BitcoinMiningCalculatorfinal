@@ -26,86 +26,46 @@ const HistoricalDataSchema = z.object({
 const FetchHistoricalDataOutputSchema = z.array(HistoricalDataSchema).describe('An array of historical Bitcoin data points.');
 export type FetchHistoricalDataOutput = z.infer<typeof FetchHistoricalDataOutputSchema>;
 
+
+// Placeholder data generation
+function generateHistoricalData(startDate: string, endDate: string): FetchHistoricalDataOutput {
+    const data: FetchHistoricalDataOutput = [];
+    let currentDate = new Date(startDate);
+    const lastDate = new Date(endDate);
+    
+    // Start with some base values
+    let price = 5000;
+    let difficulty = 1000000000000;
+
+    while (currentDate <= lastDate) {
+        // Simulate some random fluctuations
+        price = price * (1 + (Math.random() - 0.49) * 0.1); 
+        difficulty = difficulty * (1 + (Math.random() - 0.48) * 0.05);
+
+        data.push({
+            date: currentDate.toISOString().slice(0, 10),
+            price: Math.max(0, price), // Ensure price is not negative
+            difficulty: Math.max(1, difficulty), // Ensure difficulty is not negative
+        });
+
+        currentDate.setDate(currentDate.getDate() + 1);
+    }
+    return data;
+}
+
+
 export async function fetchHistoricalData(input: FetchHistoricalDataInput): Promise<FetchHistoricalDataOutput> {
   return fetchHistoricalDataFlow(input);
 }
 
 const getHistoricalData = ai.defineTool({
   name: 'getHistoricalData',
-  description: 'Fetches historical Bitcoin price and mining difficulty data from an external API for a given date range.',
+  description: 'Generates placeholder historical Bitcoin price and mining difficulty data for a given date range.',
   inputSchema: FetchHistoricalDataInputSchema,
   outputSchema: FetchHistoricalDataOutputSchema,
 },
 async (input) => {
-  const {startDate, endDate} = input;
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  
-  const timespanInDays = Math.max(1, Math.ceil((end.getTime() - start.getTime()) / (1000 * 60 * 60 * 24)));
-
-  const baseUrl = 'https://api.blockchain.info/charts/';
-  const timespan = `${timespanInDays}days`;
-
-  const priceUrl = `${baseUrl}market-price?timespan=${timespan}&start=${startDate}&format=json`;
-  const difficultyUrl = `${baseUrl}difficulty?timespan=${timespan}&start=${startDate}&format=json`;
-
-  let priceValues: any[] = [];
-  let difficultyValues: any[] = [];
-    
-  try {
-      const [priceResponse, difficultyResponse] = await Promise.all([
-        fetch(priceUrl),
-        fetch(difficultyUrl),
-      ]);
-
-      if (priceResponse.ok) {
-          const priceData = await priceResponse.json();
-          if (priceData?.values) {
-            priceValues = priceData.values;
-          }
-      } else {
-           console.warn(`Failed to fetch price data for range ${startDate} - ${endDate}.`);
-      }
-
-      if (difficultyResponse.ok) {
-           const difficultyData = await difficultyResponse.json();
-          if (difficultyData?.values) {
-            difficultyValues = difficultyData.values;
-          }
-      } else {
-          console.warn(`Failed to fetch difficulty data for range ${startDate} - ${endDate}.`);
-      }
-  } catch (e) {
-      console.error(`Error fetching data for range ${startDate} - ${endDate}:`, e);
-  }
-
-  const historicalDataMap = new Map<string, Partial<z.infer<typeof HistoricalDataSchema>>>();
-
-  for (const point of priceValues) {
-    if (typeof point?.x === 'number' && typeof point?.y === 'number') {
-      const date = new Date(point.x * 1000).toISOString().slice(0, 10);
-      historicalDataMap.set(date, { date, price: point.y });
-    }
-  }
-
-  for (const point of difficultyValues) {
-    if (typeof point?.x === 'number' && typeof point?.y === 'number') {
-      const date = new Date(point.x * 1000).toISOString().slice(0, 10);
-      const existingEntry = historicalDataMap.get(date);
-      if (existingEntry) {
-        existingEntry.difficulty = point.y;
-      }
-    }
-  }
-
-  const historicalData: FetchHistoricalDataOutput = [];
-  for (const entry of historicalDataMap.values()) {
-    if (entry.date && typeof entry.price === 'number' && typeof entry.difficulty === 'number') {
-      historicalData.push(entry as z.infer<typeof HistoricalDataSchema>);
-    }
-  }
-  
-  return historicalData.sort((a, b) => a.date.localeCompare(b.date));
+  return generateHistoricalData(input.startDate, input.endDate);
 }
 );
 
@@ -114,7 +74,7 @@ const fetchHistoricalDataPrompt = ai.definePrompt({
   tools: [getHistoricalData],
   input: {schema: FetchHistoricalDataInputSchema},
   output: {schema: FetchHistoricalDataOutputSchema},
-  prompt: `Use the getHistoricalData tool to fetch historical Bitcoin price and mining difficulty data for the date range between {{startDate}} and {{endDate}}.`,
+  prompt: `Use the getHistoricalData tool to generate placeholder historical Bitcoin price and mining difficulty data for the date range between {{startDate}} and {{endDate}}.`,
 });
 
 const fetchHistoricalDataFlow = ai.defineFlow(
