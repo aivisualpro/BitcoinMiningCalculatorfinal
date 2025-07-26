@@ -62,11 +62,6 @@ const chartConfig = {
 
 export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayProps) {
   const { totals, dailyResults } = result;
-  
-  const formattedDailyResultsForChart = dailyResults.map(d => ({
-    ...d,
-    date: new Date(d.date).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric' }),
-  }));
 
   return (
     <div className="space-y-8">
@@ -77,13 +72,21 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
             </CardHeader>
             <CardContent>
                 <ChartContainer config={chartConfig} className="h-64 w-full">
-                    <AreaChart data={formattedDailyResultsForChart} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+                    <AreaChart data={dailyResults} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
                         <CartesianGrid vertical={false} />
                          <XAxis
                             dataKey="date"
                             tickLine={false}
                             axisLine={false}
                             tickMargin={8}
+                            tickFormatter={(value) => {
+                                const date = new Date(value);
+                                return date.toLocaleDateString("en-US", {
+                                    month: "short",
+                                    day: "numeric",
+                                    timeZone: 'UTC' 
+                                });
+                            }}
                         />
                         <YAxis
                             tickFormatter={(value) => `$${value}`}
