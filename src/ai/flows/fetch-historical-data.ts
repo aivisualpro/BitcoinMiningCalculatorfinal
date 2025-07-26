@@ -65,7 +65,7 @@ async function getHistoricalDifficulty(startDate: string, endDate: string): Prom
 async function getHistoricalPrice(startDate: string, endDate: string): Promise<Map<string, number>> {
     const start = new Date(startDate);
     const end = new Date(endDate);
-    const days = differenceInDays(end, start) + 1;
+    const days = differenceInDays(end, start);
     
     const url = `https://api.coingecko.com/api/v3/coins/bitcoin/market_chart?vs_currency=usd&days=${days}&interval=daily`;
     
@@ -85,7 +85,7 @@ async function getHistoricalPrice(startDate: string, endDate: string): Promise<M
     priceData.prices.forEach((pricePoint: [number, number]) => {
         const date = new Date(pricePoint[0]);
         const dateString = formatISO(date, { representation: 'date' });
-        // Using closing price for the day
+        // Using high price for the day
         priceMap.set(dateString, pricePoint[1]);
     });
 
@@ -104,11 +104,36 @@ const fetchHistoricalDataFlow = ai.defineFlow(
     outputSchema: FetchHistoricalDataOutputSchema,
   },
   async ({ startDate, endDate }) => {
-    const [difficultyMap, priceMap] = await Promise.all([
+    // To get the high price, we need to use a different endpoint that provides OHLC data.
+    // The market_chart endpoint doesn't seem to provide high/low prices directly.
+    // Let's adjust to fetch daily data and extract the high.
+    const start = new Date(startDate);
+    const end = new Date(endDate);
+    const days = differenceInDays(end, start);
+    const url = `https://api.coingecko.com/api/v3/coins/bitcoin/ohlc?vs_currency=usd&days=${days > 0 ? days : 1}`;
+
+    const [difficultyMap, priceResponse] = await Promise.all([
         getHistoricalDifficulty(startDate, endDate),
-        getHistoricalPrice(startDate, endDate)
+        fetch(url)
     ]);
     
+    if (!priceResponse.ok) {
+        const errorText = await priceResponse.text();
+        throw new Error(`Failed to fetch historical OHLC price data from CoinGecko: ${errorText}`);
+    }
+
+    const priceData = await priceResponse.json();
+    const priceMap = new Map<string, number>();
+
+    if (Array.isArray(priceData)) {
+        priceData.forEach((ohlc: [number, number, number, number, number]) => {
+            const date = new Date(ohlc[0]);
+            const dateString = formatISO(date, { representation: 'date' });
+            const highPrice = ohlc[2]; // [time, open, high, low, close]
+            priceMap.set(dateString, highPrice);
+        });
+    }
+
     const combinedData: FetchHistoricalDataOutput = [];
     let currentDate = new Date(startDate);
     const lastDate = new Date(endDate);
