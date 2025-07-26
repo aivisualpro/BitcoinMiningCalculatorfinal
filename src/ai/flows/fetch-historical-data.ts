@@ -103,7 +103,6 @@ async function getHistoricalPrice(startDate: string, endDate: string): Promise<M
     // Now populate the price map for the entire date range
     let currentDate = start;
     while (currentDate <= end) {
-        currentDate.setMinutes(currentDate.getMinutes() + currentDate.getTimezoneOffset());
         const dateString = formatISO(currentDate, { representation: 'date' });
         const price = dailyHighs.get(dateString);
         if (price !== undefined) {
@@ -141,8 +140,6 @@ const fetchHistoricalDataFlow = ai.defineFlow(
     let lastKnownDifficulty = 0;
     
     while(currentDate <= lastDate) {
-        // THIS IS THE FIX: Adjust for timezone offset to prevent date shifting.
-        currentDate.setMinutes(currentDate.getMinutes() + currentDate.getTimezoneOffset());
         const dateString = formatISO(currentDate, { representation: 'date' });
         
         const price = priceMap.get(dateString);
