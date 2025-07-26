@@ -51,20 +51,20 @@ async (input) => {
     throw new Error('Failed to fetch historical data from the API.');
   }
 
-  const historicalData: FetchHistoricalDataOutput = [];
-
-  for (let i = 0; i < priceData.values.length; i++) {
-    const date = new Date(priceData.values[i].x * 1000).toISOString().slice(0, 10);
-    const price = priceData.values[i].y;
+  const historicalData: FetchHistoricalDataOutput = priceData.values.map(pricePoint => {
+    const date = new Date(pricePoint.x * 1000).toISOString().slice(0, 10);
+    const price = pricePoint.y;
     const difficultyValue = difficultyData.values.find(d => new Date(d.x * 1000).toISOString().slice(0, 10) === date);
-    const difficulty = difficultyValue ? difficultyValue.y : 0; // Use 0 if difficulty is not available for the date
-
-    historicalData.push({
-      date,
-      price,
-      difficulty,
-    });
-  }
+    
+    if (difficultyValue) {
+      return {
+        date,
+        price,
+        difficulty: difficultyValue.y,
+      };
+    }
+    return null;
+  }).filter(Boolean); // Filter out any null entries
 
   return historicalData;
 }
