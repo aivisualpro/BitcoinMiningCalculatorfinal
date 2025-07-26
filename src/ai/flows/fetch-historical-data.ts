@@ -38,37 +38,49 @@ const getHistoricalData = ai.defineTool({
 },
 async (input) => {
   const {startDate, endDate} = input;
+  const start = new Date(startDate);
+  const end = new Date(endDate);
+  
+  let allPriceValues: any[] = [];
+  let allDifficultyValues: any[] = [];
+  
   const baseUrl = 'https://api.blockchain.info/charts/';
-  // Note: The timespan parameter might not be perfectly accurate for all ranges, but it's what the API supports.
-  const timespan = `${getDateDiff(startDate, endDate)}days`;
-  const priceUrl = `${baseUrl}market-price?timespan=${timespan}&format=json`;
-  const difficultyUrl = `${baseUrl}difficulty?timespan=${timespan}&format=json`;
+  const timespan = `1year`; 
 
-  const [priceResponse, difficultyResponse] = await Promise.all([
-    fetch(priceUrl),
-    fetch(difficultyUrl),
-  ]);
+  for (let year = start.getUTCFullYear(); year <= end.getUTCFullYear(); year++) {
+    const priceUrl = `${baseUrl}market-price?timespan=${timespan}&start=${year}-01-01&format=json`;
+    const difficultyUrl = `${baseUrl}difficulty?timespan=${timespan}&start=${year}-01-01&format=json`;
+    
+    const [priceResponse, difficultyResponse] = await Promise.all([
+      fetch(priceUrl),
+      fetch(difficultyUrl),
+    ]);
 
-  if (!priceResponse.ok || !difficultyResponse.ok) {
-    throw new Error('Failed to fetch historical data from Blockchain.info API.');
-  }
+    if (!priceResponse.ok || !difficultyResponse.ok) {
+        console.warn(`Failed to fetch data for year ${year}. Skipping.`);
+        continue;
+    }
 
-  const priceData = await priceResponse.json();
-  const difficultyData = await difficultyResponse.json();
-
-  if (!priceData?.values || !difficultyData?.values) {
-    throw new Error('Invalid data format from Blockchain.info API.');
+    const priceData = await priceResponse.json();
+    const difficultyData = await difficultyResponse.json();
+    
+    if (priceData?.values) {
+        allPriceValues.push(...priceData.values);
+    }
+    if (difficultyData?.values) {
+        allDifficultyValues.push(...difficultyData.values);
+    }
   }
 
   // Create maps for efficient lookup
   const priceMap = new Map<string, number>();
-  for (const point of priceData.values) {
+  for (const point of allPriceValues) {
     const date = new Date(point.x * 1000).toISOString().slice(0, 10);
     priceMap.set(date, point.y);
   }
 
   const difficultyMap = new Map<string, number>();
-  for (const point of difficultyData.values) {
+  for (const point of allDifficultyValues) {
     const date = new Date(point.x * 1000).toISOString().slice(0, 10);
     difficultyMap.set(date, point.y);
   }
@@ -76,8 +88,6 @@ async (input) => {
   // Merge data, ensuring both price and difficulty exist for a date
   const historicalData: FetchHistoricalDataOutput = [];
   const allDates = new Set([...priceMap.keys(), ...difficultyMap.keys()]);
-  const start = new Date(startDate);
-  const end = new Date(endDate);
   
   for (const dateStr of allDates) {
     const currentDate = new Date(dateStr);
@@ -97,13 +107,6 @@ async (input) => {
   return historicalData.sort((a, b) => a.date.localeCompare(b.date));
 }
 );
-
-function getDateDiff(startDate: string, endDate: string): number {
-  const start = new Date(startDate);
-  const end = new Date(endDate);
-  const diffInMs = Math.abs(end.getTime() - start.getTime());
-  return Math.ceil(diffInMs / (1000 * 60 * 60 * 24));
-}
 
 const fetchHistoricalDataPrompt = ai.definePrompt({
   name: 'fetchHistoricalDataPrompt',
