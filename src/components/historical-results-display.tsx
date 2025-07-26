@@ -43,9 +43,24 @@ const formatBtc = (value: number) => {
     return value.toFixed(8);
 };
 
+const formatNumber = (value: number) => {
+    return new Intl.NumberFormat("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(value);
+}
+
 const formatDate = (dateString: string) => {
-    // The date is already in YYYY-MM-DD format from the API/generator.
     return dateString;
+}
+
+const getBlockReward = (dateString: string): number => {
+  const d = new Date(dateString);
+  if (d < new Date("2012-11-28T00:00:00Z")) return 50.0;
+  if (d < new Date("2016-07-09T00:00:00Z")) return 25.0;
+  if (d < new Date("2020-05-11T00:00:00Z")) return 12.5;
+  if (d < new Date("2024-04-20T00:00:00Z")) return 6.25;
+  return 3.125; // After 4th halving
 }
 
 const chartConfig = {
@@ -146,6 +161,9 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                     <TableHeader>
                         <TableRow>
                             <TableHead>Date</TableHead>
+                            <TableHead className="text-right">Price</TableHead>
+                            <TableHead className="text-right">Difficulty</TableHead>
+                            <TableHead className="text-right">Block Reward</TableHead>
                             <TableHead className="text-right">BTC Mined</TableHead>
                             <TableHead className="text-right">Revenue</TableHead>
                             <TableHead className="text-right">Costs</TableHead>
@@ -156,6 +174,9 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                         {[...dailyResults].reverse().map((day) => (
                         <TableRow key={day.date}>
                             <TableCell>{formatDate(day.date)}</TableCell>
+                            <TableCell className="text-right">{formatCurrency(day.price)}</TableCell>
+                            <TableCell className="text-right">{formatNumber(day.difficulty)}</TableCell>
+                            <TableCell className="text-right">{getBlockReward(day.date)}</TableCell>
                             <TableCell className="text-right">{formatBtc(day.btcMined)}</TableCell>
                             <TableCell className="text-right">{formatCurrency(day.revenue)}</TableCell>
                             <TableCell className="text-right text-destructive">{formatCurrency(day.powerCost + day.poolFeeCost)}</TableCell>
