@@ -28,7 +28,7 @@ import {
 } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
 import { cn } from "@/lib/utils"
-import { format } from "date-fns"
+import { format, subYears } from "date-fns"
 import { DateRange } from "react-day-picker";
 import { addDays } from "date-fns";
 
@@ -60,6 +60,12 @@ export function HistoricalCalculatorForm({ onSubmit, onReset, loading }: Histori
     form.reset();
     onReset();
   }
+
+  const setDateRange = (years: number | null) => {
+    const to = new Date();
+    const from = years ? subYears(to, years) : new Date('2010-01-01');
+    form.setValue('dateRange', { from, to });
+  };
 
   return (
     <Form {...form}>
@@ -121,6 +127,12 @@ export function HistoricalCalculatorForm({ onSubmit, onReset, loading }: Histori
                 render={({ field }) => (
                 <FormItem className="flex flex-col">
                     <FormLabel>Date range</FormLabel>
+                    <div className="grid grid-cols-4 gap-2">
+                        <Button type="button" variant="outline" size="sm" onClick={() => setDateRange(1)}>1Y</Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setDateRange(3)}>3Y</Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setDateRange(5)}>5Y</Button>
+                        <Button type="button" variant="outline" size="sm" onClick={() => setDateRange(null)}>Max</Button>
+                    </div>
                     <Popover>
                     <PopoverTrigger asChild>
                         <FormControl>
