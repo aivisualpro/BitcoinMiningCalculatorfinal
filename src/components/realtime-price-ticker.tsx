@@ -5,7 +5,6 @@ import type { CurrentData } from "@/lib/types";
 import { Skeleton } from "./ui/skeleton";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
-import Image from "next/image";
 
 interface RealtimePriceTickerProps {
   data: CurrentData | null;
@@ -51,10 +50,10 @@ export function RealtimePriceTicker({ data, loading }: RealtimePriceTickerProps)
             <div className="text-sm text-muted-foreground mt-2">
                 As of {formattedTime}. Market Open.
             </div>
-             <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+             <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
                 <span>Data provided by</span>
-                <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer">
-                    <Image src="/coingecko.svg" alt="CoinGecko" width={90} height={24} className="opacity-80 hover:opacity-100" />
+                <a href="https://www.coingecko.com/" target="_blank" rel="noopener noreferrer" className="underline hover:text-foreground">
+                    CoinGecko
                 </a>
             </div>
         </div>
