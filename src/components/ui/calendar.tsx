@@ -29,6 +29,8 @@ function Calendar({
         caption: "flex justify-center pt-1 relative items-center",
         caption_label: "hidden",
         caption_dropdowns: "flex justify-center gap-2",
+        dropdown: "text-sm p-1 rounded-md bg-popover text-popover-foreground",
+        dropdown_icon: "ml-2",
         nav: "space-x-1 flex items-center",
         nav_button: cn(
           buttonVariants({ variant: "outline" }),
