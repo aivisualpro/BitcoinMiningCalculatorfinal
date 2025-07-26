@@ -45,9 +45,10 @@ async (input) => {
   let allDifficultyValues: any[] = [];
   
   const baseUrl = 'https://api.blockchain.info/charts/';
-  const timespan = `1year`; 
+  const timespan = `365days`; // Fetch data in 1-year chunks to avoid API limits
 
   for (let year = start.getUTCFullYear(); year <= end.getUTCFullYear(); year++) {
+    // Construct URLs for each year
     const priceUrl = `${baseUrl}market-price?timespan=${timespan}&start=${year}-01-01&format=json`;
     const difficultyUrl = `${baseUrl}difficulty?timespan=${timespan}&start=${year}-01-01&format=json`;
     
@@ -96,20 +97,26 @@ async (input) => {
   // Merge data, ensuring both price and difficulty exist for a date
   const historicalData: FetchHistoricalDataOutput = [];
   
-  for (const dateStr of priceMap.keys()) {
+  // Iterate through the price map and add data only if a corresponding difficulty exists.
+  for (const [dateStr, price] of priceMap.entries()) {
     const currentDate = new Date(dateStr);
+    // Filter out dates outside the requested range
     if (currentDate >= start && currentDate <= end) {
       if (difficultyMap.has(dateStr)) {
-        historicalData.push({
-          date: dateStr,
-          price: priceMap.get(dateStr)!,
-          difficulty: difficultyMap.get(dateStr)!,
-        });
+        const difficulty = difficultyMap.get(dateStr);
+        // Final check to ensure we have valid numbers before pushing
+        if (typeof price === 'number' && typeof difficulty === 'number') {
+           historicalData.push({
+              date: dateStr,
+              price: price,
+              difficulty: difficulty,
+            });
+        }
       }
     }
   }
   
-  // Sort by date ascending
+  // Sort by date ascending to ensure data is in correct order.
   return historicalData.sort((a, b) => a.date.localeCompare(b.date));
 }
 );
