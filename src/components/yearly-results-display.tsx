@@ -118,14 +118,12 @@ export function YearlyResultsDisplay({ result }: YearlyResultsDisplayProps) {
                             dataKey="revenue"
                             fill="var(--color-revenue)"
                             radius={4}
-                            stackId="a"
                         />
                         <Bar
                             yAxisId="left"
                             dataKey="profit"
                             fill="var(--color-profit)"
                             radius={4}
-                            stackId="a"
                         />
                         <Line
                             yAxisId="right"
@@ -204,4 +202,3 @@ function StatBox({ label, value, className, isLarge = false }: { label: string; 
       </div>
     );
 }
-

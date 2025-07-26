@@ -136,7 +136,7 @@ export function YearlyCalculatorForm({ onSubmit, onReset, loading }: YearlyCalcu
                     )}
                 />
             </div>
-            <FormMessage>{form.formState.errors.yearlyDateRange?.message}</FormMessage>
+            <FormMessage>{form.formState.errors.yearlyDateRange?.from?.message || form.formState.errors.yearlyDateRange?.to?.message}</FormMessage>
 
             <FormField
               control={form.control}
