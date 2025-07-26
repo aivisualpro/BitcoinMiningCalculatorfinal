@@ -96,7 +96,7 @@ const chartConfig = {
 } satisfies ChartConfig
 
 const sourceTextMap = {
-    'cache': 'From Cache',
+    'cache': 'From our systems',
     'api': 'From API',
     'mixed': 'Mixed Source'
 }
@@ -416,3 +416,4 @@ function StatBox({ label, value, className, isLarge = false }: { label: string; 
     
 
     
+
