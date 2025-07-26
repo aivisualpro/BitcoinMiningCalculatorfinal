@@ -10,7 +10,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import {z} from 'zod';
 import { addDays, differenceInDays, formatISO, getUnixTime, startOfDay, eachDayOfInterval, format, parseISO } from "date-fns";
 import { getCachedHistoricalData, saveHistoricalData } from '@/services/database';
 import type { DailyResult } from '@/lib/types';
@@ -31,15 +31,15 @@ const HistoricalDataSchema = z.object({
 const FetchHistoricalDataOutputSchema = z.array(HistoricalDataSchema).describe('An array of historical Bitcoin data points.');
 export type FetchHistoricalDataOutput = z.infer<typeof FetchHistoricalDataOutputSchema>;
 
-// Server-side cache for difficulty to avoid hitting the API too often.
-const difficultyCache = new Map<string, any>();
+// Server-side cache for data to avoid hitting APIs too often.
+const dataCache = new Map<string, any>();
 
 async function getHistoricalDifficulty(dates: string[]): Promise<Map<string, number>> {
     const cacheKey = `difficulty-all`;
     let allDifficultyData;
 
-    if (difficultyCache.has(cacheKey)) {
-        allDifficultyData = difficultyCache.get(cacheKey);
+    if (dataCache.has(cacheKey)) {
+        allDifficultyData = dataCache.get(cacheKey);
     } else {
         const url = `https://api.blockchain.info/charts/difficulty?timespan=all&format=json`;
         const response = await fetch(url);
@@ -47,7 +47,7 @@ async function getHistoricalDifficulty(dates: string[]): Promise<Map<string, num
             throw new Error('Failed to fetch historical difficulty data.');
         }
         allDifficultyData = await response.json();
-        difficultyCache.set(cacheKey, allDifficultyData);
+        dataCache.set(cacheKey, allDifficultyData);
     }
 
     const difficultyMap = new Map<string, number>();
@@ -69,52 +69,50 @@ async function getHistoricalDifficulty(dates: string[]): Promise<Map<string, num
     return difficultyMap;
 }
 
-
 async function getHistoricalPrice(dates: string[]): Promise<Map<string, number>> {
-    const priceMap = new Map<string, number>();
-    
-    // API has a limit on date range, so we may need to batch requests
-    const BATCH_SIZE = 90; // CoinGecko's limit
-    for (let i = 0; i < dates.length; i += BATCH_SIZE) {
-        const dateBatch = dates.slice(i, i + BATCH_SIZE);
-        const fromDate = dateBatch[0];
-        const toDate = dateBatch[dateBatch.length - 1];
+    const cacheKey = `price-all`;
+    let allPriceData;
 
-        const fromTimestamp = getUnixTime(startOfDay(parseISO(fromDate)));
-        const toTimestamp = getUnixTime(addDays(startOfDay(parseISO(toDate)), 1));
-
-        const url = `https://api.coingecko.com/api/v3/coins/bitcoin/market_chart/range?vs_currency=usd&from=${fromTimestamp}&to=${toTimestamp}`;
-        
+    if (dataCache.has(cacheKey)) {
+        allPriceData = dataCache.get(cacheKey);
+    } else {
+        const url = `https://api.blockchain.info/charts/market-price?timespan=all&format=json`;
         const response = await fetch(url);
         if (!response.ok) {
             const errorText = await response.text();
-            throw new Error(`Failed to fetch historical price data from CoinGecko: ${errorText}`);
+            throw new Error(`Failed to fetch historical price data from Blockchain.info: ${errorText}`);
         }
-        const priceData = await response.json();
-        
-        if (!priceData.prices) {
-            throw new Error('Invalid data format from CoinGecko API.');
-        }
-        
-        const dailyHighs = new Map<string, number>();
-
-        priceData.prices.forEach((pricePoint: [number, number]) => {
-            const date = startOfDay(new Date(pricePoint[0]));
-            const dateString = format(date, 'yyyy-MM-dd');
-            const price = pricePoint[1];
-
-            const existingHigh = dailyHighs.get(dateString) || 0;
-            if (price > existingHigh) {
-                dailyHighs.set(dateString, price);
-            }
-        });
-
-        dateBatch.forEach(dateString => {
-            if (dailyHighs.has(dateString)) {
-                priceMap.set(dateString, dailyHighs.get(dateString)!);
-            }
-        });
+        allPriceData = await response.json();
+        dataCache.set(cacheKey, allPriceData);
     }
+
+    const priceMap = new Map<string, number>();
+    const priceDataMap = new Map<string, number>();
+    allPriceData.values.forEach((d: any) => {
+        const dateString = format(startOfDay(new Date(d.x * 1000)), 'yyyy-MM-dd');
+        priceDataMap.set(dateString, d.y);
+    });
+
+    dates.forEach(dateStr => {
+        if (priceDataMap.has(dateStr)) {
+            priceMap.set(dateStr, priceDataMap.get(dateStr)!);
+        } else {
+            // If exact date not found, find the closest previous date (simple backfill)
+            let tempDate = parseISO(dateStr);
+            let closestPrice: number | undefined;
+            for(let i=0; i < 5; i++) { // Check up to 5 days back
+                tempDate = addDays(tempDate, -1);
+                const pastDateStr = format(tempDate, 'yyyy-MM-dd');
+                if (priceDataMap.has(pastDateStr)) {
+                    closestPrice = priceDataMap.get(pastDateStr);
+                    break;
+                }
+            }
+            if (closestPrice) {
+                priceMap.set(dateStr, closestPrice);
+            }
+        }
+    });
 
     return priceMap;
 }
@@ -177,6 +175,11 @@ const fetchHistoricalDataFlow = ai.defineFlow(
     const combinedData = [...cachedData, ...fetchedData];
     combinedData.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
     
-    return combinedData;
+    const finalResults = allDatesInRange.map(date => {
+        return combinedData.find(d => d.date === date);
+    }).filter(d => d !== undefined) as FetchHistoricalDataOutput;
+
+
+    return finalResults;
   }
 );
