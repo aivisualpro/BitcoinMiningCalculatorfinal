@@ -137,6 +137,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
   }, [dailyResults, sortConfig]);
 
   const requestSort = (key: SortKey) => {
+    if (exporting) return;
     let direction: SortDirection = 'ascending';
     if (sortConfig && sortConfig.key === key && sortConfig.direction === 'ascending') {
       direction = 'descending';
@@ -145,7 +146,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
   };
 
   const getSortIcon = (key: SortKey) => {
-    if (!sortConfig || sortConfig.key !== key) {
+    if (!sortConfig || sortConfig.key !== key || exporting) {
       return null;
     }
     return sortConfig.direction === 'ascending' ? <ArrowUp className="h-3 w-3 ml-1" /> : <ArrowDown className="h-3 w-3 ml-1" />;
@@ -156,6 +157,9 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
     if (!reportElement) return;
 
     setExporting(true);
+
+    // Add a small delay to allow the state to update and re-render
+    await new Promise(resolve => setTimeout(resolve, 50));
 
     const clonedReport = reportElement.cloneNode(true) as HTMLElement;
 
