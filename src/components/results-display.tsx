@@ -1,3 +1,4 @@
+
 "use client";
 
 import type { RealtimeCalculationResult } from "@/lib/types";
@@ -5,8 +6,6 @@ import {
   Card,
   CardContent,
 } from "@/components/ui/card";
-import { Gauge } from "lucide-react";
-
 
 interface ResultsDisplayProps {
   result: RealtimeCalculationResult;
@@ -24,12 +23,34 @@ const formatCurrency = (value: number) => {
 const formatBtc = (value: number) => {
     return value.toFixed(8);
 };
+
+function GaugeIcon({ className }: { className?: string }) {
+    return (
+        <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className={className}
+        >
+            <path d="M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0" />
+            <path d="M12 12l0 6" />
+            <path d="M16 16l-1.5 -1.5" />
+            <path d="M8 16l1.5 -1.5" />
+        </svg>
+    )
+}
   
 function GaugeDisplay({ title, value, colorClass }: { title: string; value: string; colorClass?: string }) {
     return (
         <div className="flex flex-col items-center text-center">
             <div className="relative h-24 w-24">
-                <Gauge className={`h-24 w-24 text-muted-foreground/20 ${colorClass}`} strokeWidth={1}/>
+                <GaugeIcon className={`h-24 w-24 text-muted-foreground/20 ${colorClass}`} />
             </div>
             <p className="font-semibold mt-2">{title}</p>
             <p className="text-lg font-bold">{value}</p>
