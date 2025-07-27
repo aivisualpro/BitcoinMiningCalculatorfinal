@@ -34,6 +34,7 @@ import { Badge } from "@/components/ui/badge";
 import { FileDown, ArrowDown, ArrowUp } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { format as formatDateFns } from 'date-fns';
 
 interface HistoricalResultsDisplayProps {
   result: CalculationResult;
@@ -333,9 +334,15 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
                             <StatBox label="Hardware Cost" value={formatCurrency(totals.hardwareCost)} className="text-destructive" />
                             <StatBox label="Net Profit" value={formatCurrency(totals.netProfit)} isLarge={true} className={totals.netProfit > 0 ? "text-green-400" : "text-destructive"} />
                         </div>
-                        <div className="text-center mt-6 pt-4 border-t">
-                            <p className="text-3xl font-bold">{formatBtc(totals.totalBtcMined)} BTC</p>
-                            <p className="text-sm text-muted-foreground">Total Bitcoin Mined</p>
+                        <div className="text-center mt-6 pt-6 border-t grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x">
+                           <div className="py-4 md:py-0">
+                             <p className="text-3xl font-bold">{formatBtc(totals.totalBtcMined)} BTC</p>
+                             <p className="text-sm text-muted-foreground">Total Bitcoin Mined</p>
+                           </div>
+                           <div className="py-4 md:py-0">
+                            <p className="text-3xl font-bold">{formatCurrency(totals.currentValue ?? 0)}</p>
+                            <p className="text-sm text-muted-foreground">Current Value ({formatDateFns(new Date(), "MMM d, yyyy")})</p>
+                           </div>
                         </div>
                     </CardContent>
                 </Card>
@@ -411,9 +418,3 @@ function StatBox({ label, value, className, isLarge = false }: { label: string; 
       </div>
     );
 }
-
-
-    
-
-    
-

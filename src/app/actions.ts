@@ -3,7 +3,7 @@
 
 import { fetchCurrentData } from "@/ai/flows/fetch-current-data";
 import { fetchHistoricalData } from "@/ai/flows/fetch-historical-data";
-import type { CalculationFormInput, CalculationResult, DailyResult, RealtimeCalculationResult, CurrentData } from "@/lib/types";
+import type { CalculationFormInput, CalculationResult, DailyResult, RealtimeCalculationResult, CurrentData, CalculationTotals } from "@/lib/types";
 import { format } from "date-fns";
 
 function getBlockReward(date: Date): number {
@@ -165,20 +165,25 @@ export async function calculateHistoricalProfitability(
     const finalHardwareCost = hardwareCost || 0;
     const netProfit = totalProfit - finalHardwareCost;
     const days = dailyResults.length;
+    const currentValue = totalBtcMined * currentData.price;
+
+
+    const totals: CalculationTotals = {
+      totalBtcMined,
+      totalRevenue,
+      totalPowerCost,
+      totalPoolFeeCost,
+      totalProfit,
+      hardwareCost: finalHardwareCost,
+      netProfit,
+      days,
+      currentValue,
+    };
 
     return {
       data: {
         dailyResults,
-        totals: {
-          totalBtcMined,
-          totalRevenue,
-          totalPowerCost,
-          totalPoolFeeCost,
-          totalProfit,
-          hardwareCost: finalHardwareCost,
-          netProfit,
-          days
-        },
+        totals,
         source,
       }
     };

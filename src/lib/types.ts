@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 export const calculationSchema = z.object({
@@ -37,13 +38,13 @@ export interface DailyResult {
 export interface CalculationTotals {
   totalBtcMined: number;
   totalRevenue: number;
-
   totalPowerCost: number;
   totalPoolFeeCost: number;
   totalProfit: number;
   hardwareCost: number;
   netProfit: number;
   days: number;
+  currentValue: number;
 }
 
 export interface CalculationResult {
