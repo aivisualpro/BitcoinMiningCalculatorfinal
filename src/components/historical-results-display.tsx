@@ -232,7 +232,7 @@ export function HistoricalResultsDisplay({ result }: HistoricalResultsDisplayPro
             autoPaging: 'text',
         });
 
-        pdf.save(`Bednarik-Historical-Report-${new Date().toISOString().slice(0,10)}.pdf`);
+        pdf.save(`${new Date().toISOString()}.pdf`);
 
     } catch(e: any) {
         console.error("PDF Export error:", e);
