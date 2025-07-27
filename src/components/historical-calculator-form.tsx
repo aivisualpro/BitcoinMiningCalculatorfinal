@@ -3,7 +3,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Info, RefreshCw, Calendar as CalendarIcon } from "lucide-react";
+import { RefreshCw, Calendar as CalendarIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -29,8 +29,7 @@ import {
 } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
 import { cn } from "@/lib/utils"
-import { format, subYears } from "date-fns"
-import { DateRange } from "react-day-picker";
+import { format } from "date-fns"
 import { addDays } from "date-fns";
 import {
   Accordion,
@@ -74,8 +73,8 @@ export function HistoricalCalculatorForm({ onSubmit, onReset, loading }: Histori
         <Card className="w-full">
           <CardContent className="space-y-4 pt-6">
              <FormItem>
-                <FormLabel className="flex items-center gap-1.5">
-                    Bitcoin Mining Hashrate <Info className="h-3 w-3 text-muted-foreground" />
+                <FormLabel>
+                    Bitcoin Mining Hashrate
                 </FormLabel>
                 <div className="flex gap-2">
                     <FormField

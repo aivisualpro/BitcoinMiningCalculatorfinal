@@ -1,8 +1,9 @@
+
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
-import { Info, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -59,8 +60,8 @@ export function CalculatorForm({ onSubmit, onReset, loading }: CalculatorFormPro
         <Card className="w-full">
           <CardContent className="space-y-4 pt-6">
              <FormItem>
-                <FormLabel className="flex items-center gap-1.5">
-                    Bitcoin Mining Hashrate <Info className="h-3 w-3 text-muted-foreground" />
+                <FormLabel>
+                    Bitcoin Mining Hashrate
                 </FormLabel>
                 <div className="flex gap-2">
                     <FormField
@@ -99,8 +100,8 @@ export function CalculatorForm({ onSubmit, onReset, loading }: CalculatorFormPro
               name="powerConsumption"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-1.5">
-                    Power Consumption in Watts <Info className="h-3 w-3 text-muted-foreground" />
+                  <FormLabel>
+                    Power Consumption in Watts
                   </FormLabel>
                   <FormControl>
                     <Input type="number" {...field} />
@@ -114,8 +115,8 @@ export function CalculatorForm({ onSubmit, onReset, loading }: CalculatorFormPro
               name="powerCost"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-1.5">
-                    Electricity Costs in $ / kWh <Info className="h-3 w-3 text-muted-foreground" />
+                  <FormLabel>
+                    Electricity Costs in $ / kWh
                   </FormLabel>
                   <FormControl>
                     <Input type="number" step="0.01" {...field} />
@@ -129,8 +130,8 @@ export function CalculatorForm({ onSubmit, onReset, loading }: CalculatorFormPro
               name="poolFee"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="flex items-center gap-1.5">
-                    Pool / Maintenance Fees % <Info className="h-3 w-3 text-muted-foreground" />
+                  <FormLabel>
+                    Pool / Maintenance Fees %
                   </FormLabel>
                   <FormControl>
                     <Input type="number" min="0" max="100" {...field} />
