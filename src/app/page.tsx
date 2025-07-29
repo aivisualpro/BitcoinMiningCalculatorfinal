@@ -114,41 +114,42 @@ function CalculatorPage() {
         </p>
       </header>
       
-      <Tabs defaultValue="historical" className="w-full" onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-2 max-w-lg mx-auto mb-8">
-          <TabsTrigger value="historical">Historical</TabsTrigger>
-          <TabsTrigger value="realtime">Real-time</TabsTrigger>
-        </TabsList>
-        <TabsContent value="historical">
-          <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-            <div className="lg:col-span-2">
-              <HistoricalCalculatorForm onSubmit={handleHistoricalCalculate} onReset={handleReset} loading={loading} />
-            </div>
-            <div className="lg:col-span-3">
-              {loading && <LoadingSkeleton />}
-              {error && !loading && <ErrorDisplay message={error} />}
-              {historicalResult && !loading && <HistoricalResultsDisplay result={historicalResult} />}
-              {!loading && !historicalResult && !error && <InitialDisplay />}
-            </div>
-          </div>
-        </TabsContent>
-        <TabsContent value="realtime">
-          <div className="space-y-8">
-            <RealtimePriceTicker data={currentData} loading={realtimeDataLoading} />
+      <div className="space-y-8">
+         <RealtimePriceTicker data={currentData} loading={realtimeDataLoading} />
+
+        <Tabs defaultValue="historical" className="w-full" onValueChange={setActiveTab}>
+          <TabsList className="grid w-full grid-cols-2 max-w-lg mx-auto mb-8">
+            <TabsTrigger value="historical">Historical</TabsTrigger>
+            <TabsTrigger value="realtime">Real-time</TabsTrigger>
+          </TabsList>
+          <TabsContent value="historical">
             <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
-                <div className="lg:col-span-2">
-                    <CalculatorForm onSubmit={handleRealtimeCalculate} onReset={handleReset} loading={loading} />
-                </div>
-                <div className="lg:col-span-3">
-                  {loading && <LoadingSkeleton />}
-                  {error && !loading && <ErrorDisplay message={error} />}
-                  {realtimeResult && !loading && <ResultsDisplay result={realtimeResult} />}
-                  {!loading && !realtimeResult && !error && <InitialDisplay />}
-                </div>
+              <div className="lg:col-span-2">
+                <HistoricalCalculatorForm onSubmit={handleHistoricalCalculate} onReset={handleReset} loading={loading} />
+              </div>
+              <div className="lg:col-span-3">
+                {loading && <LoadingSkeleton />}
+                {error && !loading && <ErrorDisplay message={error} />}
+                {historicalResult && !loading && <HistoricalResultsDisplay result={historicalResult} />}
+                {!loading && !historicalResult && !error && <InitialDisplay />}
+              </div>
             </div>
-          </div>
-        </TabsContent>
-      </Tabs>
+          </TabsContent>
+          <TabsContent value="realtime">
+              <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+                  <div className="lg:col-span-2">
+                      <CalculatorForm onSubmit={handleRealtimeCalculate} onReset={handleReset} loading={loading} />
+                  </div>
+                  <div className="lg:col-span-3">
+                    {loading && <LoadingSkeleton />}
+                    {error && !loading && <ErrorDisplay message={error} />}
+                    {realtimeResult && !loading && <ResultsDisplay result={realtimeResult} />}
+                    {!loading && !realtimeResult && !error && <InitialDisplay />}
+                  </div>
+              </div>
+          </TabsContent>
+        </Tabs>
+      </div>
     </div>
   );
 }
