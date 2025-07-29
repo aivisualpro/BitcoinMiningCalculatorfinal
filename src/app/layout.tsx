@@ -3,8 +3,8 @@ import './globals.css';
 import { Toaster } from "@/components/ui/toaster";
 
 export const metadata: Metadata = {
-  title: 'Bitcoin Mining Calculator',
-  description: 'Historical Bitcoin mining profitability calculator',
+  title: 'Historical Bitcoin Mining Calculator',
+  description: 'Calculate your Bitcoin mining profits over a historical date range.',
 };
 
 export default function RootLayout({
