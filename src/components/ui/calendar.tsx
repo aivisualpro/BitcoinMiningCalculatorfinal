@@ -3,12 +3,54 @@
 
 import * as React from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { DayPicker } from "react-day-picker"
+import { DayPicker, useNavigation } from "react-day-picker"
 
 import { cn } from "@/lib/utils"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants, Button } from "@/components/ui/button"
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
+
+function CustomCaption(props: any) {
+    const { goToMonth, nextMonth, previousMonth } = useNavigation();
+    return (
+        <div className="flex flex-col space-y-2">
+            <div className="flex justify-center items-center">
+                 <DayPicker
+                    {...props}
+                    showOutsideDays={false}
+                    className="p-0"
+                    classNames={{
+                        caption_label: "hidden",
+                        nav_button: "hidden",
+                        month: "p-0",
+                        table: "border-0",
+                        head_row: "hidden",
+                        row: "hidden",
+                    }}
+                />
+            </div>
+            <div className="flex justify-center gap-2">
+                <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!previousMonth}
+                    onClick={() => previousMonth && goToMonth(previousMonth)}
+                >
+                    Previous Month
+                </Button>
+                <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!nextMonth}
+                    onClick={() => nextMonth && goToMonth(nextMonth)}
+                >
+                    Next Month
+                </Button>
+            </div>
+        </div>
+    )
+}
+
 
 function Calendar({
   className,
@@ -26,19 +68,14 @@ function Calendar({
       classNames={{
         months: "flex flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
         month: "space-y-4",
-        caption: "flex justify-between pt-1 relative items-center px-1",
+        caption: "hidden", // Hide default caption to use custom
         caption_label: "hidden",
         caption_dropdowns: "flex justify-center gap-2",
         dropdown: "text-sm p-1 rounded-md bg-popover text-popover-foreground",
         dropdown_icon: "ml-2",
-        nav: "space-x-1 flex items-center",
-        nav_button: cn(
-          buttonVariants({ variant: "outline" }),
-          "h-7 w-7 bg-transparent p-0 opacity-50 hover:opacity-100"
-        ),
-        nav_button_previous: "",
-        nav_button_next: "",
-        table: "w-full border-collapse space-y-1",
+        nav: "hidden",
+        nav_button: "hidden",
+        table: "w-full border-collapse space-y-1 mt-4",
         head_row: "flex",
         head_cell:
           "text-muted-foreground rounded-md w-9 font-normal text-[0.8rem]",
@@ -61,6 +98,7 @@ function Calendar({
         ...classNames,
       }}
       components={{
+        Caption: CustomCaption,
         IconLeft: ({ ...props }) => <ChevronLeft className="h-4 w-4" {...props} />,
         IconRight: ({ ...props }) => <ChevronRight className="h-4 w-4" {...props} />,
       }}
