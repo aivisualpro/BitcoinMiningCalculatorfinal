@@ -3,32 +3,72 @@
 
 import * as React from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { DayPicker, useNavigation } from "react-day-picker"
+import { DayPicker, DropdownProps, useNavigation } from "react-day-picker"
 
 import { cn } from "@/lib/utils"
 import { buttonVariants, Button } from "@/components/ui/button"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
+import { ScrollArea } from "./scroll-area"
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
 function CustomCaption(props: any) {
     const { goToMonth, nextMonth, previousMonth } = useNavigation();
     return (
-        <div className="flex flex-col space-y-2">
-            <div className="flex justify-center items-center">
-                 <DayPicker
-                    {...props}
-                    showOutsideDays={false}
-                    className="p-0"
-                    classNames={{
-                        caption_label: "hidden",
-                        nav_button: "hidden",
-                        month: "p-0",
-                        table: "border-0",
-                        head_row: "hidden",
-                        row: "hidden",
-                    }}
-                />
-            </div>
+        <div className="flex flex-col space-y-4">
+             <DayPicker
+                {...props}
+                showOutsideDays={false}
+                className="p-0"
+                classNames={{
+                    caption_label: "hidden",
+                    nav: 'hidden',
+                    nav_button: "hidden",
+                    month: "p-0",
+                    table: "border-0",
+                    head_row: "hidden",
+                    row: "hidden",
+                    caption_dropdowns: "flex justify-center gap-2",
+                }}
+                 components={{
+                    Dropdown: ({ value, onChange, children, ...props }: DropdownProps) => {
+                      const options = React.Children.toArray(
+                        children
+                      ) as React.ReactElement<React.HTMLProps<HTMLOptionElement>>[]
+                      const selected = options.find((child) => child.props.value === value)
+                      const handleChange = (value: string) => {
+                        const changeEvent = {
+                          target: { value },
+                        } as React.ChangeEvent<HTMLSelectElement>
+                        onChange?.(changeEvent)
+                      }
+                      return (
+                        <Select
+                          value={value?.toString()}
+                          onValueChange={(value) => {
+                            handleChange(value)
+                          }}
+                        >
+                          <SelectTrigger className="w-[120px] text-sm">
+                            {selected?.props?.children}
+                          </SelectTrigger>
+                          <SelectContent>
+                            <ScrollArea className="h-72">
+                                {options.map((option, id: number) => (
+                                <SelectItem
+                                    key={`${option.props.value}-${id}`}
+                                    value={option.props.value?.toString() ?? ""}
+                                >
+                                    {option.props.children}
+                                </SelectItem>
+                                ))}
+                            </ScrollArea>
+                          </SelectContent>
+                        </Select>
+                      )
+                    },
+                }}
+            />
             <div className="flex justify-center gap-2">
                 <Button
                     variant="outline"
@@ -36,7 +76,7 @@ function CustomCaption(props: any) {
                     disabled={!previousMonth}
                     onClick={() => previousMonth && goToMonth(previousMonth)}
                 >
-                    Previous Month
+                    <ChevronLeft className="h-4 w-4 mr-1" /> Previous Month
                 </Button>
                 <Button
                     variant="outline"
@@ -44,7 +84,7 @@ function CustomCaption(props: any) {
                     disabled={!nextMonth}
                     onClick={() => nextMonth && goToMonth(nextMonth)}
                 >
-                    Next Month
+                    Next Month <ChevronRight className="h-4 w-4 ml-1" />
                 </Button>
             </div>
         </div>
@@ -62,7 +102,7 @@ function Calendar({
     <DayPicker
       captionLayout="dropdown-buttons"
       fromYear={2009}
-      toYear={new Date().getFullYear() + 10}
+      toYear={new Date().getFullYear()}
       showOutsideDays={showOutsideDays}
       className={cn("p-3", className)}
       classNames={{
