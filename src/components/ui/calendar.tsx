@@ -3,7 +3,7 @@
 
 import * as React from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
-import { DayPicker, DropdownProps, useNavigation, CaptionProps } from "react-day-picker"
+import { DayPicker, DropdownProps, useNavigation, CaptionProps, useDayPicker } from "react-day-picker"
 
 import { cn } from "@/lib/utils"
 import { buttonVariants, Button } from "@/components/ui/button"
@@ -13,85 +13,76 @@ import { ScrollArea } from "./scroll-area"
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
 function CustomCaption(props: CaptionProps) {
-    const { goToMonth, nextMonth, previousMonth } = useNavigation();
-    
-    return (
-        <div className="flex flex-col items-center space-y-4">
-             <div className="p-0">
-                 <DayPicker
-                    {...props}
-                    showOutsideDays={false}
-                    className="p-0"
-                    classNames={{
-                        caption_label: "hidden",
-                        nav: 'hidden',
-                        nav_button: "hidden",
-                        month: "p-0",
-                        table: "border-0",
-                        head_row: "hidden",
-                        row: "hidden",
-                        caption_dropdowns: "flex justify-center gap-2",
-                    }}
-                     components={{
-                        Dropdown: ({ value, onChange, children, ...props }: DropdownProps) => {
-                          const options = React.Children.toArray(
-                            children
-                          ) as React.ReactElement<React.HTMLProps<HTMLOptionElement>>[]
-                          const selected = options.find((child) => child.props.value === value)
-                          const handleChange = (value: string) => {
-                            const changeEvent = {
-                              target: { value },
-                            } as React.ChangeEvent<HTMLSelectElement>
-                            onChange?.(changeEvent)
-                          }
-                          return (
-                            <Select
-                              value={value?.toString()}
-                              onValueChange={(value) => {
-                                handleChange(value)
-                              }}
-                            >
-                              <SelectTrigger className="w-[120px] text-sm focus:ring-0">
-                                <SelectValue>{selected?.props?.children}</SelectValue>
-                              </SelectTrigger>
-                              <SelectContent>
-                                <ScrollArea className="h-72">
-                                    {options.map((option, id: number) => (
-                                    <SelectItem
-                                        key={`${option.props.value}-${id}`}
-                                        value={option.props.value?.toString() ?? ""}
-                                    >
-                                        {option.props.children}
-                                    </SelectItem>
-                                    ))}
-                                </ScrollArea>
-                              </SelectContent>
-                            </Select>
-                          )
-                        },
-                    }}
-                />
-            </div>
-            <div className="flex justify-center gap-2">
-                <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!previousMonth}
-                    onClick={() => previousMonth && goToMonth(previousMonth)}
-                >
-                    <ChevronLeft className="h-4 w-4 mr-1" /> Previous Month
-                </Button>
-                <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={!nextMonth}
-                    onClick={() => nextMonth && goToMonth(nextMonth)}
-                >
-                    Next Month <ChevronRight className="h-4 w-4 ml-1" />
-                </Button>
-            </div>
-        </div>
-    )
+  const { fromYear, toYear } = useDayPicker();
+  const { goToMonth, nextMonth, previousMonth } = useNavigation();
+
+  const months = Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleString('default', { month: 'long' }));
+  const years = Array.from({ length: (toYear || new Date().getFullYear()) - (fromYear || 1970) + 1 }, (_, i) => (fromYear || 1970) + i);
+
+  return (
+    <div className="flex flex-col space-y-4 mb-4">
+      <div className="flex justify-center gap-2">
+        <Select
+          value={props.displayMonth.getMonth().toString()}
+          onValueChange={(value) => {
+            const newMonth = new Date(props.displayMonth);
+            newMonth.setMonth(parseInt(value, 10));
+            goToMonth(newMonth);
+          }}
+        >
+          <SelectTrigger className="w-[140px] text-sm focus:ring-0">
+            <SelectValue placeholder="Select month" />
+          </SelectTrigger>
+          <SelectContent>
+            {months.map((month, index) => (
+              <SelectItem key={month} value={index.toString()}>
+                {month}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select
+          value={props.displayMonth.getFullYear().toString()}
+          onValueChange={(value) => {
+            const newMonth = new Date(props.displayMonth);
+            newMonth.setFullYear(parseInt(value, 10));
+            goToMonth(newMonth);
+          }}
+        >
+          <SelectTrigger className="w-[100px] text-sm focus:ring-0">
+            <SelectValue placeholder="Select year" />
+          </SelectTrigger>
+          <SelectContent>
+            <ScrollArea className="h-72">
+              {years.map((year) => (
+                <SelectItem key={year} value={year.toString()}>
+                  {year}
+                </SelectItem>
+              ))}
+            </ScrollArea>
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="flex justify-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!previousMonth}
+          onClick={() => previousMonth && goToMonth(previousMonth)}
+        >
+          <ChevronLeft className="h-4 w-4 mr-1" /> Previous Month
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={!nextMonth}
+          onClick={() => nextMonth && goToMonth(nextMonth)}
+        >
+          Next Month <ChevronRight className="h-4 w-4 ml-1" />
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 
@@ -115,7 +106,7 @@ function Calendar({
         caption_label: "hidden",
         nav: "hidden",
         nav_button: "hidden",
-        table: "w-full border-collapse space-y-1 mt-4",
+        table: "w-full border-collapse space-y-1",
         head_row: "flex",
         head_cell:
           "text-muted-foreground rounded-md w-9 font-normal text-[0.8rem]",
