@@ -22,7 +22,7 @@ function CalculatorPage() {
   const [realtimeDataLoading, setRealtimeDataLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
-  const [activeTab, setActiveTab] = useState("realtime");
+  const [activeTab, setActiveTab] = useState("historical");
 
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -114,7 +114,7 @@ function CalculatorPage() {
         </p>
       </header>
       
-      <Tabs defaultValue="realtime" className="w-full" onValueChange={setActiveTab}>
+      <Tabs defaultValue="historical" className="w-full" onValueChange={setActiveTab}>
         <TabsList className="grid w-full grid-cols-2 max-w-lg mx-auto mb-8">
           <TabsTrigger value="realtime">Real-time</TabsTrigger>
           <TabsTrigger value="historical">Historical</TabsTrigger>
