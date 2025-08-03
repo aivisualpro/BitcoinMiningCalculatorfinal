@@ -36,7 +36,8 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/components/ui/accordion"
+} from "@/components/ui/accordion";
+import React from "react";
 
 
 interface HistoricalCalculatorFormProps {
@@ -56,11 +57,22 @@ export function HistoricalCalculatorForm({ onSubmit, onReset, loading }: Histori
       poolFee: 0,
       hardwareCost: 0,
       dateRange: {
-        from: addDays(new Date(), -30),
-        to: new Date()
+        from: undefined,
+        to: undefined,
       }
     },
   });
+
+  React.useEffect(() => {
+    form.reset({
+      ...form.getValues(),
+      dateRange: {
+        from: addDays(new Date(), -30),
+        to: new Date()
+      }
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   
   const handleResetClick = () => {
     form.reset();
